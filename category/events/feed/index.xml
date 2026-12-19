@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:content="http://purl.org/rss/1.0/modules/content/"
+	xmlns:wfw="http://wellformedweb.org/CommentAPI/"
+	xmlns:dc="http://purl.org/dc/elements/1.1/"
+	xmlns:atom="http://www.w3.org/2005/Atom"
+	xmlns:sy="http://purl.org/rss/1.0/modules/syndication/"
+	xmlns:slash="http://purl.org/rss/1.0/modules/slash/"
+	>
+
+<channel>
+	<title>Events Archives - Texas Cyber Alliance</title>
+	<atom:link href="https://texascyberalliance.org/category/events/feed/" rel="self" type="application/rss+xml" />
+	<link>https://texascyberalliance.org/category/events/</link>
+	<description></description>
+	<lastBuildDate>Mon, 06 Jul 2026 12:18:08 +0000</lastBuildDate>
+	<language>en-US</language>
+	<sy:updatePeriod>
+	hourly	</sy:updatePeriod>
+	<sy:updateFrequency>
+	1	</sy:updateFrequency>
+	<generator>https://wordpress.org/?v=7.2</generator>
+
+<image>
+	<url>https://texascyberalliance.org/wp-content/uploads/2026/01/cropped-Texas_Cyber_Alliance_Logo-32x32.png</url>
+	<title>Events Archives - Texas Cyber Alliance</title>
+	<link>https://texascyberalliance.org/category/events/</link>
+	<width>32</width>
+	<height>32</height>
+</image> 
+	<item>
+		<title>Educational Seminar in Frisco, June 17 2026</title>
+		<link>https://texascyberalliance.org/educational-seminar-in-frisco-june-17-2026/</link>
+		
+		<dc:creator><![CDATA[TCA Admin]]></dc:creator>
+		<pubDate>Fri, 19 Jun 2026 10:43:02 +0000</pubDate>
+				<category><![CDATA[Events]]></category>
+		<guid isPermaLink="false">https://texascyberalliance.org/?p=144</guid>
+
+					<description><![CDATA[<p>Thank you to Microsoft’s Douglas Santos for presenting Defending in the Age of Autonomous Vulnerability Discovery and especially to Toyota Tsusho Systems US, Inc. for their generous sponsorship. Every conversation, every new relationship, every bit of new cybersecurity knowledge helps reduce risk in Texas. And we are just getting started. Rumors are the next event ... <a title="Educational Seminar in Frisco, June 17 2026" class="read-more" href="https://texascyberalliance.org/educational-seminar-in-frisco-june-17-2026/" aria-label="Read more about Educational Seminar in Frisco, June 17 2026">Read more</a></p>
+<p>The post <a href="https://texascyberalliance.org/educational-seminar-in-frisco-june-17-2026/">Educational Seminar in Frisco, June 17 2026</a> appeared first on <a href="https://texascyberalliance.org">Texas Cyber Alliance</a>.</p>
+]]></description>
+		
+		
+		
+			</item>
+	</channel>
+</rss>
