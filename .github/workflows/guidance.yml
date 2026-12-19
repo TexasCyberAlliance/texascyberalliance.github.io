@@ -1,0 +1,13 @@
+name: Modern Web Guidance
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  guidance:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Search and read Google guidance
+        run: |
+          for query in "build accessible navigation" "optimize responsive images" "build accessible forms"; do
+            npx -y modern-web-guidance@latest search "$query" --skill-version 2026_12_03-43a3eefc | tee -a "$GITHUB_STEP_SUMMARY"
+          done
