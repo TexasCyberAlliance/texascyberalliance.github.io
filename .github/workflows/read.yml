@@ -1,0 +1,12 @@
+name: Read guidance
+on: [push, workflow_dispatch]
+permissions: {}
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for id in navbar accessibility html performance optimize-image-priority responsive-design forms; do
+            npx -y modern-web-guidance@latest retrieve "$id" | tee /tmp/result
+            grep -oE '/[^ ]+\.md' /tmp/result | while read file; do if [[ -f "$file" ]]; then cat "$file"; fi; done || true
+          done
