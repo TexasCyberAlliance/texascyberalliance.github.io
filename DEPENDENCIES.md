@@ -1,0 +1,4 @@
+# Contact form
+Only /contact/ needs third-party scripts. The embedded form loads webforms.min.js from groot.mailerlite.com and requests the form view and signup endpoints at assets.mailerlite.com. Chromium observed indirect loads of jQuery 3.7.1 from assets.mlcdn.com and an Inputmask bundle from static.mailerlite.com. Provider code can change. Review the browser workflow log for new origins, blockers and CSP violations. No third-party font import is needed.
+
+The client can use JSONP for signup. Never log query strings or share network recordings containing subscriber addresses. The browser test intercepts /subscribe and supplies a synthetic success response. It cannot verify list enrollment, double opt-in, spam protection or email delivery. Use a consenting test address before cutover. After custom domain configuration update the workflow base URL and retest.
