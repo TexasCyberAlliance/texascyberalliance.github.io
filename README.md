@@ -1,4 +1,19 @@
 # Texas Cyber Alliance
+
+## Before changing the production domain
+
+**Hold the Pages custom domain and DNS changes until all three checks below are verified.**
+
+- [ ] Run accessibility, internal link, mobile layout and mocked signup tests against the proposed files in each pull request. Keep the published-site tests as a separate check.
+- [ ] Protect `main` with a branch rule or ruleset requiring pull requests, passing checks and one other founder’s approval. Confirm another reviewer has access.
+- [ ] Verify a failing test blocks a sample pull request and direct pushes are restricted. Record the evidence here before cutover.
+
+## Future Texas cybersecurity map
+
+GitHub Pages can serve a map at `/map/` with county boundaries in GeoJSON. Load the map code only on that page. Keep geometry separate from metrics and join them by five-character county FIPS code. Provide a table with the same data, sources and update time. Distinguish missing or withheld values from zero.
+
+Start with approved public aggregates in a static JSON file. For fresher data, keep the same response format and switch the data URL to a read-only HTTPS API backed by a database. Configure CORS for the website origins and review any content security policy. Keep database credentials and sensitive records on the server. If the API fails, label the last successful snapshot with its date or show data as unavailable.
+
 Static HTML published directly from main by GitHub Pages. Edit the relevant index.html through GitHub in a branch, review the diff and checks, then merge. Shared styles live in site.css. Keep repeated header and footer markup consistent. See AGENTS.md for maintenance requirements.
 
 Preview at https://texascyberalliance.github.io/ before configuring the custom domain. Verify domain ownership in GitHub first. Preserve mail records and check both hostnames and HTTPS after cutover. Test signup with a consenting test address before retirement of WordPress. The feeds are snapshots and the legacy feed directories land on HTML redirects. Use /feed/index.xml for RSS readers.
