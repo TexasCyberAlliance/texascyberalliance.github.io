@@ -15,9 +15,20 @@ jobs:
         with:
           persist-credentials: false
           path: site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+        working-directory: site
+      - run: npm run build
+        working-directory: site
+      - run: npm run check:render
+        working-directory: site
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
       - run: npm install --ignore-scripts playwright-core@1.56.1 axe-core@4.10.3
       - run: |
-          python3 -m http.server 8080 --bind 127.0.0.1 --directory site >/dev/null 2>&1 &
+          python3 -m http.server 8080 --bind 127.0.0.1 --directory site/_site >/dev/null 2>&1 &
           trap 'kill $!' EXIT
           node <<'JS'
           const {chromium}=require('playwright-core'), assert=require('node:assert');
@@ -42,7 +53,7 @@ jobs:
               return route.continue();
             });
             const fs=require('node:fs');
-            const discovered=fs.readdirSync('site',{recursive:true}).filter(p=>p.endsWith('/index.html')&&!p.startsWith('.')&&!p.includes('/feed/')&&p!=='feed/index.html').map(p=>'/'+p.slice(0,-10));
+            const discovered=fs.readdirSync('site/_site',{recursive:true}).filter(p=>p.endsWith('/index.html')&&!p.startsWith('.')&&!p.includes('/feed/')&&p!=='feed/index.html').map(p=>'/'+p.slice(0,-10));
             const urls=new Set();
             const required=['/','/events/','/supporting-tca/','/privacy-policy/','/category/events/','/author/cqueern/','/educational-seminar-in-frisco-june-17-2026/','/thanks-for-subscribing/','/contact/'];
             for(let path of new Set([...discovered.filter(p=>p!='/contact/'),...required])){

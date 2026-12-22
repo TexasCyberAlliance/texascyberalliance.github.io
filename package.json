@@ -1,0 +1,12 @@
+{
+  "name": "texas-cyber-alliance-site",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build.cjs",
+    "check:render": "node scripts/check-render.cjs"
+  },
+  "devDependencies": {
+    "html-minifier-terser": "7.2.0",
+    "playwright-core": "1.56.1"
+  }
+}

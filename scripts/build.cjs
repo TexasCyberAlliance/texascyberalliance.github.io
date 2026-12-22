@@ -1,0 +1,34 @@
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const { minify } = require('html-minifier-terser');
+
+// Copy only public assets; never publish repository tooling or dependencies.
+const assets = ['index.html', '404.html', 'site.css', '.nojekyll', '.well-known',
+  'robots.txt', 'llms.txt', 'sitemap.xml', 'sitemap_index.xml', 'feed', 'events',
+  'thanks-for-subscribing', 'educational-seminar-in-frisco-june-17-2026',
+  'author', 'privacy-policy', 'category', 'supporting-tca', 'contact', 'wp-content'];
+async function compact(dir) {
+  for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
+    const file = path.join(dir, entry.name);
+    if (entry.isDirectory()) await compact(file);
+    else if (file.endsWith('.html')) {
+      const source = await fs.readFile(file, 'utf8');
+      const output = await minify(source, {
+        collapseWhitespace: true,
+        conservativeCollapse: true,
+        // Keep comments, optional tags, quotes, inline CSS/JS and attribute values.
+        removeComments: false,
+        minifyCSS: false,
+        minifyJS: false,
+      });
+      await fs.writeFile(file, output);
+      console.log(`${file}: ${Buffer.byteLength(source)} -> ${Buffer.byteLength(output)} bytes`);
+    }
+  }
+}
+(async () => {
+  await fs.rm('_site', { recursive: true, force: true });
+  await fs.mkdir('_site');
+  for (const asset of assets) await fs.cp(asset, path.join('_site', asset), { recursive: true });
+  await compact('_site');
+})().catch(error => { console.error(error); process.exitCode = 1; });
