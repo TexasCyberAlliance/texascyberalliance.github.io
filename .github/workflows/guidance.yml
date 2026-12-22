@@ -1,16 +1,25 @@
 name: Modern Web Guidance
 on: [push, pull_request, workflow_dispatch]
-permissions: {}
+permissions:
+  contents: read
 jobs:
   guidance:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
       - name: Search and read Google guidance
         # Explicit bash adds pipefail, so a failed lookup fails the step instead of passing through tee.
         shell: bash
-        # Pinned: update this version together with read.yml and AGENTS.md.
+        # Use the exact dependency and integrity-locked install proposed by Dependabot.
         run: |
           for query in "build accessible navigation" "optimize responsive images" "build accessible forms"; do
-            npx -y modern-web-guidance@1.0.5 search "$query" --skill-version 2026_12_03-43a3eefc | tee -a "$GITHUB_STEP_SUMMARY"
+            npm run --silent guidance -- search "$query" --skill-version 2026_12_03-43a3eefc | tee -a "$GITHUB_STEP_SUMMARY"
           done

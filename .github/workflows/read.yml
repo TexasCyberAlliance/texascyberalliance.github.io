@@ -1,15 +1,24 @@
 name: Read guidance
-on: [push, workflow_dispatch]
-permissions: {}
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
 jobs:
   read:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      # Explicit bash adds pipefail. Pinned: update this version together with guidance.yml and AGENTS.md.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      # Explicit bash adds pipefail. Use the same locked CLI as guidance.yml.
       - shell: bash
         run: |
           for id in navbar accessibility html performance optimize-image-priority responsive-design forms; do
-            npx -y modern-web-guidance@1.0.5 retrieve "$id" | tee /tmp/result
+            npm run --silent guidance -- retrieve "$id" | tee /tmp/result
             grep -oE '/[^ ]+\.md' /tmp/result | while read -r file; do if [[ -f "$file" ]]; then cat "$file"; fi; done || true
           done
