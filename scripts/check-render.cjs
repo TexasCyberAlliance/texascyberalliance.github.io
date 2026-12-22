@@ -17,12 +17,27 @@ const server = http.createServer((req,res)=>{
     const page=await browser.newPage();
     // Compare deterministic renders without contacting third parties or submitting forms.
     await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+    const stylesheetRequests=[];
+    page.on('request', request => {
+      if(new URL(request.url()).pathname === '/site.css') stylesheetRequests.push(request.url());
+    });
     const files=fs.readdirSync('_site',{recursive:true}).filter(p=>p.endsWith('.html'));
     for(const file of files) for(const width of [360,1280]) {
       await page.setViewportSize({width,height:900});
       const results=[];
       for(const prefix of ['', '/_site']) {
+        stylesheetRequests.length=0;
         await page.goto(`http://127.0.0.1:${server.address().port}${prefix}/${file}`,{waitUntil:'networkidle'});
+        if(prefix) {
+          assert.equal(stylesheetRequests.length,0,`${file}: generated page requested site.css`);
+          assert.equal(await page.locator('link[rel="stylesheet"][href="/site.css"]').count(),0);
+          const source=fs.readFileSync(file,'utf8');
+          if(source.includes('href="/site.css"')) {
+            assert.equal((await page.locator('style[data-source="site.css"]').textContent()).trim(),fs.readFileSync('site.css','utf8').trim());
+          }
+        }
+        // Wait for decoded images so fetch timing cannot change screenshot pixels.
+        await page.evaluate(() => Promise.all([...document.images].map(image => image.decode())));
         results.push({text:await page.locator('body').innerText(), image:await page.screenshot({fullPage:true,animations:'disabled'})});
       }
       assert.equal(results[0].text,results[1].text,`${file}: visible text at ${width}`);
