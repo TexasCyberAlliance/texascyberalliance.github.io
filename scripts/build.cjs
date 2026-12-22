@@ -1,5 +1,6 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
+const { createHash } = require('node:crypto');
 const { minify } = require('html-minifier-terser');
 
 // Copy only public assets; never publish repository tooling or dependencies.
@@ -16,7 +17,7 @@ async function compact(dir, css) {
       // Replace only the shared stylesheet, in place to preserve cascade order.
       const inlined = source.replace('<link rel="stylesheet" href="/site.css">',
         () => `<style data-source="site.css">${css}</style>`);
-      const output = await minify(inlined, {
+      let output = await minify(inlined, {
         collapseWhitespace: true,
         conservativeCollapse: true,
         // Keep comments, optional tags, quotes, inline CSS/JS and attribute values.
@@ -24,6 +25,10 @@ async function compact(dir, css) {
         minifyCSS: false,
         minifyJS: false,
       });
+      // Hash the exact emitted inline scripts after HTML whitespace normalization.
+      const hashes = [...output.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+        .map(([, script]) => "'sha256-" + createHash('sha256').update(script).digest('base64') + "'");
+      if (hashes.length) output = output.replace(/script-src (?:'sha256-[^']+'\s*)+/, 'script-src ' + hashes.join(' ') + ' ');
       await fs.writeFile(file, output);
       console.log(`${file}: ${Buffer.byteLength(source)} -> ${Buffer.byteLength(output)} bytes`);
     }

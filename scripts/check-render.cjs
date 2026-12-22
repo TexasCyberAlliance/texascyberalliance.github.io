@@ -19,6 +19,9 @@ const server = http.createServer((req,res)=>{
     await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
     const stylesheetRequests=[];
     page.on('request', request => {
+      if(request.resourceType() !== 'document') assert.equal(request.headers().referer,undefined,'Unexpected Referer header');
+    });
+    page.on('request', request => {
       if(new URL(request.url()).pathname === '/site.css') stylesheetRequests.push(request.url());
     });
     const files=fs.readdirSync('_site',{recursive:true}).filter(p=>p.endsWith('.html'));

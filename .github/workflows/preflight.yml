@@ -61,11 +61,14 @@ jobs:
               console.log(path,res.status(),res.headers()['content-security-policy']||'No CSP header');
               assert.equal(res.status(),200);
               assert.equal(await page.locator('main h1').count(),1);
+              assert.equal(await page.locator('meta[name=referrer]').getAttribute('content'),'no-referrer');
+              assert.match(await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content'),/default-src 'none'/);
               for(const raw of await page.locator('a[href],link[href],img[src],script[src]').evaluateAll(nodes=>nodes.map(n=>n.href||n.src))){
                 const u=new URL(raw);
                 if(u.origin===base||u.hostname==='texascyberalliance.org') urls.add(u.pathname);
               }
-              await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
+              // DevTools evaluation runs the audit without relaxing the page CSP.
+              await page.evaluate(fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8'));
               const issues=await page.evaluate(async()=>(await axe.run()).violations.filter(v=>['serious','critical'].includes(v.impact)).map(v=>[v.id,v.nodes.map(n=>n.target)]));
               assert.deepEqual(issues,[],path+' '+JSON.stringify(issues));
               for(let width of [360,1280]){
