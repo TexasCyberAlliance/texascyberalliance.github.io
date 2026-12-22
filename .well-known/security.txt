@@ -1,3 +1,4 @@
 Contact: mailto:connect@texascyberalliance.org
-Expires: 2030-12-31T10:05:00.000Z
+Expires: 2027-12-01T00:00:00.000Z
 Preferred-Languages: en, es
+Canonical: https://texascyberalliance.org/.well-known/security.txt

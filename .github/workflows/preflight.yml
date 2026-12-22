@@ -11,13 +11,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           path: site
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
+          package-manager-cache: false
       - run: npm ci --ignore-scripts
         working-directory: site
       - run: npm run build
@@ -40,7 +41,7 @@ jobs:
             page.on('console',msg=>{if(msg.type()==='error')console.log(msg.text())});
             page.on('requestfailed',r=>console.log('failed',new URL(r.url()).hostname,r.failure()));
             await page.exposeFunction('reportBlock',url=>blocked.push(url));
-            await page.addInitScript(()=>document.addEventListener('securitypolicyviolation',e=>window.reportBlock(e.blockedURI)));
+            await page.addInitScript(()=>document.addEventListener('securitypolicyviolation',e=>window.reportBlock(e.effectiveDirective+' '+e.blockedURI)));
             await page.context().route('**/*',async route=>{
               let r=route.request(),u=new URL(r.url());
               if(u.origin!==base)console.log(r.method(),u.origin,u.pathname);
@@ -53,6 +54,8 @@ jobs:
               return route.continue();
             });
             const fs=require('node:fs');
+            // Evaluated through DevTools; an injected script tag would be blocked by the page's CSP.
+            const axeSource=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8');
             const discovered=fs.readdirSync('site/_site',{recursive:true}).filter(p=>p.endsWith('/index.html')&&!p.startsWith('.')&&!p.includes('/feed/')&&p!=='feed/index.html').map(p=>'/'+p.slice(0,-10));
             const urls=new Set();
             const required=['/','/events/','/supporting-tca/','/privacy-policy/','/category/events/','/author/cqueern/','/educational-seminar-in-frisco-june-17-2026/','/thanks-for-subscribing/','/contact/'];
@@ -61,11 +64,12 @@ jobs:
               console.log(path,res.status(),res.headers()['content-security-policy']||'No CSP header');
               assert.equal(res.status(),200);
               assert.equal(await page.locator('main h1').count(),1);
+              assert.equal(await page.locator('meta[http-equiv="Content-Security-Policy"]').count(),1,path+': missing Content-Security-Policy');
               for(const raw of await page.locator('a[href],link[href],img[src],script[src]').evaluateAll(nodes=>nodes.map(n=>n.href||n.src))){
                 const u=new URL(raw);
                 if(u.origin===base||u.hostname==='texascyberalliance.org') urls.add(u.pathname);
               }
-              await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
+              await page.evaluate(axeSource);
               const issues=await page.evaluate(async()=>(await axe.run()).violations.filter(v=>['serious','critical'].includes(v.impact)).map(v=>[v.id,v.nodes.map(n=>n.target)]));
               assert.deepEqual(issues,[],path+' '+JSON.stringify(issues));
               for(let width of [360,1280]){
