@@ -1,0 +1,75 @@
+name: Pre-publication
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    name: Validate proposed site
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: site
+      - run: npm install --ignore-scripts playwright-core@1.56.1 axe-core@4.10.3
+      - run: |
+          python3 -m http.server 8080 --bind 127.0.0.1 --directory site >/dev/null 2>&1 &
+          trap 'kill $!' EXIT
+          node <<'JS'
+          const {chromium}=require('playwright-core'), assert=require('node:assert');
+          (async()=>{
+            const browser=await chromium.launch({channel:'chrome'});
+            const page=await browser.newPage();
+            const base='http://127.0.0.1:8080';
+            let blocked=[], intercepted=false;
+            page.on('console',msg=>{if(msg.type()==='error')console.log(msg.text())});
+            page.on('requestfailed',r=>console.log('failed',new URL(r.url()).hostname,r.failure()));
+            await page.exposeFunction('reportBlock',url=>blocked.push(url));
+            await page.addInitScript(()=>document.addEventListener('securitypolicyviolation',e=>window.reportBlock(e.blockedURI)));
+            await page.context().route('**/*',async route=>{
+              let r=route.request(),u=new URL(r.url());
+              if(u.origin!==base)console.log(r.method(),u.origin,u.pathname);
+              if(u.pathname.includes('/subscribe')){
+                intercepted=true;
+                let cb=u.searchParams.get('callback');
+                return route.fulfill({headers:{'Access-Control-Allow-Origin':'*'},contentType:cb?'application/javascript':'application/json',body:cb?cb+'({"success":true})':'{"success":true}'});
+              }
+              if(r.method()!=='GET')return route.abort();
+              return route.continue();
+            });
+            const fs=require('node:fs');
+            const discovered=fs.readdirSync('site',{recursive:true}).filter(p=>p.endsWith('/index.html')&&!p.startsWith('.')&&!p.includes('/feed/')&&p!=='feed/index.html').map(p=>'/'+p.slice(0,-10));
+            const urls=new Set();
+            const required=['/','/events/','/supporting-tca/','/privacy-policy/','/category/events/','/author/cqueern/','/educational-seminar-in-frisco-june-17-2026/','/thanks-for-subscribing/','/contact/'];
+            for(let path of new Set([...discovered.filter(p=>p!='/contact/'),...required])){
+              let res=await page.goto(base+path,{waitUntil:'networkidle'});
+              console.log(path,res.status(),res.headers()['content-security-policy']||'No CSP header');
+              assert.equal(res.status(),200);
+              assert.equal(await page.locator('main h1').count(),1);
+              for(const raw of await page.locator('a[href],link[href],img[src],script[src]').evaluateAll(nodes=>nodes.map(n=>n.href||n.src))){
+                const u=new URL(raw);
+                if(u.origin===base||u.hostname==='texascyberalliance.org') urls.add(u.pathname);
+              }
+              await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
+              const issues=await page.evaluate(async()=>(await axe.run()).violations.filter(v=>['serious','critical'].includes(v.impact)).map(v=>[v.id,v.nodes.map(n=>n.target)]));
+              assert.deepEqual(issues,[],path+' '+JSON.stringify(issues));
+              for(let width of [360,1280]){
+                await page.setViewportSize({width,height:820});
+                assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth && [...document.images].every(i=>i.naturalWidth>0)));
+              }
+            }
+            assert.deepEqual(blocked,[]);
+            for(const url of urls)assert.equal((await page.request.get(base+url)).status(),200,url);
+            await page.fill('input[type=email]','preview@example.invalid');
+            await page.click('button[type=submit]');
+            await page.waitForURL('**/thanks-for-subscribing/',{timeout:8000});
+            assert(intercepted);
+            assert.deepEqual(blocked,[]);
+            console.log('Mock signup passed');
+            await browser.close();
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS

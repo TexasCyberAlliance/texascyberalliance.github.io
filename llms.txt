@@ -1,0 +1,11 @@
+# Texas Cyber Alliance
+
+> Texas Cyber Alliance is a Texas-based 501(c)(3) nonprofit that promotes cybersecurity education, public awareness, and workforce development across Texas.
+
+## About the Alliance
+
+- [Mission and activities](https://texascyberalliance.org/): Learn how the Alliance supports cybersecurity education and collaboration.
+- [Events](https://texascyberalliance.org/events/): Find upcoming programs and past seminars.
+- [Contact and newsletter](https://texascyberalliance.org/contact/): Contact the Alliance or subscribe to The Lone Star Signal.
+- [Supporting TCA](https://texascyberalliance.org/supporting-tca/): Explore donations and workplace giving.
+- [Privacy policy](https://texascyberalliance.org/privacy-policy/): Review how the Alliance handles personal information.
