@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
           path: site
@@ -64,6 +64,16 @@ jobs:
             }
             assert.deepEqual(blocked,[]);
             for(const url of urls)assert.equal((await page.request.get(base+url)).status(),200,url);
+            const security=await page.request.get(base+'/.well-known/security.txt');
+            assert.equal(security.status(),200);
+            assert.match(security.headers()['content-type'],/^text\/plain/);
+            const policy=await security.text();
+            assert.match(policy,/^Contact: \S+/m);
+            assert(Date.parse(policy.match(/^Expires: (.+)$/m)?.[1])>Date.now(),'Expired or missing security.txt expiration');
+            const summary=await (await page.request.get(base+'/llms.txt')).text();
+            assert.match(summary,/^# Texas Cyber Alliance\r?\n\r?\n> /);
+            for(const [,url] of summary.matchAll(/\]\((https:\/\/texascyberalliance\.org\/[^)]*)\)/g))
+              assert.equal((await page.request.get(base+new URL(url).pathname)).status(),200,url);
             await page.fill('input[type=email]','preview@example.invalid');
             await page.click('button[type=submit]');
             await page.waitForURL('**/thanks-for-subscribing/',{timeout:8000});
