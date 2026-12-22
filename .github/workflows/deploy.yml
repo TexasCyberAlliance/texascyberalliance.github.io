@@ -22,7 +22,7 @@ jobs:
           # The publishing workflow never restores caches, which other workflows can write.
           package-manager-cache: false
       - run: npm ci --ignore-scripts
-      - run: npm run build
+      - uses: ./.github/actions/build
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: _site

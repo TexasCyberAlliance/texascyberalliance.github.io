@@ -2,8 +2,8 @@
   "name": "texas-cyber-alliance-site",
   "private": true,
   "scripts": {
-    "build": "node scripts/build.cjs",
-    "check:render": "node scripts/check-render.cjs"
+    "build": "node -e 'const fs=require('\"'\"'node:fs'\"'\"');const text=fs.readFileSync('\"'\"'.github/actions/build/action.yml'\"'\"','\"'\"'utf8'\"'\"');eval(text.split(\"        node <<'\"'\"'JS'\"'\"'\\n\")[1].split('\"'\"'        JS\\n'\"'\"')[0].replace(/^        /gm,'\"'\"''\"'\"'));'",
+    "check:render": "node -e 'const fs=require('\"'\"'node:fs'\"'\"');const text=fs.readFileSync('\"'\"'.github/actions/check-render/action.yml'\"'\"','\"'\"'utf8'\"'\"');eval(text.split(\"        node <<'\"'\"'JS'\"'\"'\\n\")[1].split('\"'\"'        JS\\n'\"'\"')[0].replace(/^        /gm,'\"'\"''\"'\"'));'"
   },
   "devDependencies": {
     "html-minifier-terser": "7.2.0",

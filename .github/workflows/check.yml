@@ -30,6 +30,7 @@ jobs:
             await page.context().route('**/*',async route=>{
               let r=route.request(),u=new URL(r.url());
               if(u.origin!==base)console.log(r.method(),u.origin,u.pathname);
+              assert.equal(r.headers().referer,undefined,'Unexpected Referer header: '+u.origin+u.pathname);
               if(u.pathname.includes('/subscribe')){
                 intercepted=true;
                 let cb=u.searchParams.get('callback');
@@ -43,6 +44,7 @@ jobs:
               console.log(path,res.status(),res.headers()['content-security-policy']||'No CSP header');
               assert.equal(res.status(),200);
               assert.equal(await page.locator('main h1').count(),1);
+              assert.equal(await page.locator('meta[name=referrer]').getAttribute('content'),'no-referrer');
               assert.equal(await page.locator('meta[http-equiv="Content-Security-Policy"]').count(),1,path+': missing Content-Security-Policy');
               for(let width of [360,1280]){
                 await page.setViewportSize({width,height:820});
