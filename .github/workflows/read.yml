@@ -4,9 +4,12 @@ permissions: {}
 jobs:
   read:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - run: |
+      # Explicit bash adds pipefail. Pinned: update this version together with guidance.yml and AGENTS.md.
+      - shell: bash
+        run: |
           for id in navbar accessibility html performance optimize-image-priority responsive-design forms; do
-            npx -y modern-web-guidance@latest retrieve "$id" | tee /tmp/result
-            grep -oE '/[^ ]+\.md' /tmp/result | while read file; do if [[ -f "$file" ]]; then cat "$file"; fi; done || true
+            npx -y modern-web-guidance@1.0.5 retrieve "$id" | tee /tmp/result
+            grep -oE '/[^ ]+\.md' /tmp/result | while read -r file; do if [[ -f "$file" ]]; then cat "$file"; fi; done || true
           done

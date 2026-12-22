@@ -1,13 +1,16 @@
 name: Modern Web Guidance
 on: [push, pull_request, workflow_dispatch]
-permissions:
-  contents: read
+permissions: {}
 jobs:
   guidance:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Search and read Google guidance
+        # Explicit bash adds pipefail, so a failed lookup fails the step instead of passing through tee.
+        shell: bash
+        # Pinned: update this version together with read.yml and AGENTS.md.
         run: |
           for query in "build accessible navigation" "optimize responsive images" "build accessible forms"; do
-            npx -y modern-web-guidance@latest search "$query" --skill-version 2026_12_03-43a3eefc | tee -a "$GITHUB_STEP_SUMMARY"
+            npx -y modern-web-guidance@1.0.5 search "$query" --skill-version 2026_12_03-43a3eefc | tee -a "$GITHUB_STEP_SUMMARY"
           done

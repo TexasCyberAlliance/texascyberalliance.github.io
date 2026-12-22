@@ -1,14 +1,16 @@
 name: Check published site
 on:
+  # Called by the deploy workflow after each deployment.
+  workflow_call:
   workflow_dispatch:
   page_build:
-  workflow_run:
-    workflows: [Deploy minified site]
-    types: [completed]
+  schedule:
+    # Weekly, so provider changes and an expiring security.txt surface between deploys.
+    - cron: '37 15 * * 1'
 permissions: {}
 jobs:
   browser:
-    if: github.event_name == 'workflow_dispatch' || github.event.build.status == 'built' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name != 'page_build' || github.event.build.status == 'built'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -24,10 +26,11 @@ jobs:
             page.on('console',msg=>{if(msg.type()==='error')console.log(msg.text())});
             page.on('requestfailed',r=>console.log('failed',new URL(r.url()).hostname,r.failure()));
             await page.exposeFunction('reportBlock',url=>blocked.push(url));
-            await page.addInitScript(()=>document.addEventListener('securitypolicyviolation',e=>window.reportBlock(e.blockedURI)));
+            await page.addInitScript(()=>document.addEventListener('securitypolicyviolation',e=>window.reportBlock(e.effectiveDirective+' '+e.blockedURI)));
             await page.context().route('**/*',async route=>{
               let r=route.request(),u=new URL(r.url());
               if(u.origin!==base)console.log(r.method(),u.origin,u.pathname);
+              assert.equal(r.headers().referer,undefined,'Unexpected Referer header: '+u.origin+u.pathname);
               if(u.pathname.includes('/subscribe')){
                 intercepted=true;
                 let cb=u.searchParams.get('callback');
@@ -41,6 +44,8 @@ jobs:
               console.log(path,res.status(),res.headers()['content-security-policy']||'No CSP header');
               assert.equal(res.status(),200);
               assert.equal(await page.locator('main h1').count(),1);
+              assert.equal(await page.locator('meta[name=referrer]').getAttribute('content'),'no-referrer');
+              assert.equal(await page.locator('meta[http-equiv="Content-Security-Policy"]').count(),1,path+': missing Content-Security-Policy');
               for(let width of [360,1280]){
                 await page.setViewportSize({width,height:820});
                 assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth && [...document.images].every(i=>i.naturalWidth>0)));
@@ -53,6 +58,14 @@ jobs:
             assert(intercepted);
             assert.deepEqual(blocked,[]);
             console.log('Mock signup passed');
+            const security=await page.request.get(base+'/.well-known/security.txt');
+            assert.equal(security.status(),200,'security.txt is missing from the published site');
+            assert.match(security.headers()['content-type']||'',/^text\/plain/);
+            const securityTxt=await security.text();
+            assert.match(securityTxt,/^Contact: \S+/m);
+            const expires=Date.parse(securityTxt.match(/^Expires: (.+)$/m)?.[1]);
+            assert(expires>Date.now()+30*24*60*60*1000,'security.txt expires within 30 days; update its Expires field');
+            console.log('security.txt passed');
             await browser.close();
           })().catch(e=>{console.error(e);process.exit(1)});
           JS
