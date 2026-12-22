@@ -2,10 +2,13 @@ name: Check published site
 on:
   workflow_dispatch:
   page_build:
+  workflow_run:
+    workflows: [Deploy minified site]
+    types: [completed]
 permissions: {}
 jobs:
   browser:
-    if: github.event_name == 'workflow_dispatch' || github.event.build.status == 'built'
+    if: github.event_name == 'workflow_dispatch' || github.event.build.status == 'built' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
