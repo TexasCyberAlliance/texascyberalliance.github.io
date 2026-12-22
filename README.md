@@ -21,3 +21,9 @@ Preview at https://texascyberalliance.github.io/ before configuring the custom d
 Prefer delivering first-party browser CSS and JavaScript inline in generated HTML whenever practical, avoiding additional HTTP requests. Keep shared source CSS readable; the build embeds it. Keep necessary first-party browser JavaScript inline and hash-authorized by CSP. External provider code such as MailerLite is a documented exception: load it only on pages that need it. Build/test JavaScript is embedded in `.github/actions/` composite actions, never published or fetched by browsers; do not add a `scripts/` folder. Local `npm run build` and `npm run check:render` execute that same embedded code.
 
 Generated HTML includes CSP and `no-referrer` policies, including feed redirects. Source previews do not receive build-generated policies. Tests verify no Referer headers on page requests, policy presence, identical mobile/desktop rendering, and mocked signup. Meta CSP does not support header-only directives such as `frame-ancestors` or report-only policies.
+
+## Guidance tool updates
+
+`modern-web-guidance` is an exact devDependency in `package.json`, with its resolved artifact and integrity recorded in `package-lock.json`. Run `npm ci --ignore-scripts` and `npm run --silent guidance -- search "your query"` (or `retrieve "guide-id"`) to use that version locally. Both guidance workflows use the same locked install and run on pull requests, so a proposed upgrade is exercised before merge.
+
+Dependabot checks npm weekly and opens a separate PR for guidance upgrades, including major versions, after the existing seven-day release cooldown. Other npm updates stay grouped. The pin and lockfile change together in the update PR; merging is still reviewed, not automatic. Updates become active after this configuration is merged into main. No guidance tooling is published as a browser asset.

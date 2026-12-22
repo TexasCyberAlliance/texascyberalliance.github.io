@@ -18,5 +18,7 @@ updates:
     cooldown:
       default-days: 7
     groups:
+      # Keep guidance updates separately reviewable from other npm updates.
       npm:
+        exclude-patterns: ['modern-web-guidance']
         patterns: ['*']
