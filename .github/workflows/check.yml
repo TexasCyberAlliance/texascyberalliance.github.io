@@ -68,6 +68,7 @@ jobs:
               assert.equal(await page.locator('main h1').count(),1);
               assert.equal(await page.locator('meta[name=referrer]').getAttribute('content'),'no-referrer');
               assert.equal(await page.locator('meta[http-equiv="Content-Security-Policy"]').count(),1,path+': missing Content-Security-Policy');
+              assert((await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content')).split(';').map(directive=>directive.trim()).includes('upgrade-insecure-requests'), 'Missing upgrade-insecure-requests');
               for(let width of [360,1280]){
                 await page.setViewportSize({width,height:820});
                 assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth && [...document.images].every(i=>i.naturalWidth>0)));
@@ -121,9 +122,28 @@ jobs:
               target.parent.mkdir(parents=True, exist_ok=True)
               target.write_bytes(data)
               return data
+          class Policies(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.in_head = False
+                  self.policies = []
+              def handle_starttag(self, tag, attrs):
+                  attrs = dict(attrs)
+                  if tag == 'head': self.in_head = True
+                  if tag == 'meta' and attrs.get('http-equiv', '').lower() == 'content-security-policy':
+                      self.policies.append((self.in_head, attrs.get('content', '')))
+              def handle_endtag(self, tag):
+                  if tag == 'head': self.in_head = False
           for file in sorted(set(policy['pages']) | set(policy['exceptions'])):
               data = fetch(base + '/' + file, destination / file)
-              Images().feed(data.decode('utf-8'))
+              document = data.decode('utf-8')
+              metadata = Policies()
+              metadata.feed(document)
+              assert len(metadata.policies) == 1 and metadata.policies[0][0], file + ': expected one CSP in head'
+              directives = [item.strip() for item in metadata.policies[0][1].split(';')]
+              assert 'upgrade-insecure-requests' in directives, file + ': missing upgrade-insecure-requests'
+              Images().feed(document)
+          print('Published CSP upgrade-insecure-requests passed for all pages, including redirects and 404')
           for image in sorted(images):
               parsed = urlsplit(image)
               if parsed.netloc != urlsplit(policy['origin']).netloc: raise ValueError('Unexpected metadata image origin')

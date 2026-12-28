@@ -27,6 +27,7 @@ runs:
         // Content-Security-Policy meta tag. Pages run no scripts unless listed below.
         // Review DEPENDENCIES.md before adding an origin.
         const basePolicy = {
+          'upgrade-insecure-requests': [],
           'default-src': ["'none'"],
           'img-src': ["'self'"],
           'style-src': ["'self'", "'unsafe-inline'"],
@@ -64,7 +65,7 @@ runs:
           const policy = { ...basePolicy, ...pagePolicies[page] };
           const hashes = scriptHashes(html);
           if (hashes.length) policy['script-src'] = [...(policy['script-src'] || []), ...hashes];
-          const content = Object.entries(policy).map(([name, sources]) => `${name} ${sources.join(' ')}`).join('; ');
+          const content = Object.entries(policy).map(([name, sources]) => [name, ...sources].join(' ')).join('; ');
           return html.replace(charset, () => `${charset}<meta http-equiv="Content-Security-Policy" content="${content}"><meta name="referrer" content="no-referrer">`);
         }
 
