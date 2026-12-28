@@ -49,7 +49,19 @@ Editorial review must still verify that facts, summaries, image choices, authors
 
 Representative patterns to spot-check: homepage Organization/WebSite, quantum Article, events CollectionPage and ContactPage. Use https://validator.schema.org/ and, for supported Google features, https://search.google.com/test/rich-results . Validate built HTML, not a source preview. An unsupported Google rich-result type is not a Schema.org error. Record checks and limitations with each pattern revision; do not label local profile checks as external certification.
 
-External spot checks on December 28, 2026: generated homepage, quantum statement, events listing and contact HTML were submitted to the Schema.org Validator from an isolated GitHub runner. Results are being recorded from the review run; Google Rich Results Test checks of homepage and Article are in progress. No user browser or account connection is used.
+External spot checks on December 28, 2026 used the final generated HTML from this branch, submitted from an isolated GitHub runner without a user browser or account connection.
+
+| Representative page | Schema.org errors | Schema.org warnings |
+| --- | --- | --- |
+| Homepage (WebPage, WebSite, Organization/NGO) | 0 | 0 |
+| Quantum statement (Article and related entities) | 0 | 0 |
+| Events listing (CollectionPage) | 0 | 0 |
+| Contact (ContactPage) | 0 | 0 |
+
+Evidence: https://github.com/TexasCyberAlliance/texascyberalliance.github.io/actions/runs/52238204829 . The one-time review workflow is removed from the final change; the reviewed local profile remains the deterministic publication gate.
+
+Google Rich Results Test was attempted with generated code from the homepage and quantum statement. The homepage submission returned “Something went wrong — Log in and try again”; the Article test could not be completed in the same anonymous runner. This is an external access limitation, not a passing Google eligibility test. No Google account was connected. Repeat the Google spot check with an authorized test session or a publicly deployed URL during publishing review; the deterministic publication gate does not depend on Google's UI. Evidence: https://github.com/TexasCyberAlliance/texascyberalliance.github.io/actions/runs/52238389910 .
+
 
 ## Sources reviewed
 
