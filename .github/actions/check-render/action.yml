@@ -49,6 +49,7 @@ runs:
                 if(prefix) {
                   assert.equal(await page.locator('meta[name=referrer]').getAttribute('content'),'no-referrer');
                   assert.equal(await page.locator('meta[http-equiv="Content-Security-Policy"]').count(),1);
+                  assert((await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content')).split(';').map(directive=>directive.trim()).includes('upgrade-insecure-requests'), 'Missing upgrade-insecure-requests');
                   assert.equal(stylesheetRequests.length,0,`${file}: generated page requested site.css`);
                   assert.equal(await page.locator('link[rel="stylesheet"][href="/site.css"]').count(),0);
                   const source=fs.readFileSync(file,'utf8');

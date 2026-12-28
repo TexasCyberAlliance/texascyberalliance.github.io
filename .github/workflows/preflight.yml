@@ -73,6 +73,7 @@ jobs:
               assert.equal(await page.locator('main h1').count(),1);
               assert.equal(await page.locator('meta[name=referrer]').getAttribute('content'),'no-referrer');
               assert.equal(await page.locator('meta[http-equiv="Content-Security-Policy"]').count(),1,path+': missing Content-Security-Policy');
+              assert((await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content')).split(';').map(directive=>directive.trim()).includes('upgrade-insecure-requests'), 'Missing upgrade-insecure-requests');
               for(const raw of await page.locator('a[href],link[href],img[src],script[src]').evaluateAll(nodes=>nodes.map(n=>n.href||n.src))){
                 const u=new URL(raw);
                 if(u.origin===base||u.hostname==='texascyberalliance.org') urls.add(u.pathname);
