@@ -14,13 +14,14 @@ runs:
         const crypto = require('node:crypto');
         const fs = require('node:fs/promises');
         const path = require('node:path');
+        const { execFileSync } = require('node:child_process');
         const { minify } = require('html-minifier-terser');
         
         // Copy only public assets; never publish repository tooling or dependencies.
         const assets = ['index.html', '404.html', 'site.css', '.nojekyll', '.well-known',
           'robots.txt', 'llms.txt', 'sitemap.xml', 'sitemap_index.xml', 'feed', 'events',
           'thanks-for-subscribing', 'educational-seminar-in-frisco-june-17-2026',
-          'author', 'privacy-policy', 'category', 'supporting-tca', 'contact', 'wp-content'];
+          'author', 'privacy-policy', 'category', 'supporting-tca', 'contact', 'quantum-security', 'wp-content'];
         
         // GitHub Pages cannot send security headers, so each generated page carries a
         // Content-Security-Policy meta tag. Pages run no scripts unless listed below.
@@ -66,6 +67,105 @@ runs:
           const content = Object.entries(policy).map(([name, sources]) => `${name} ${sources.join(' ')}`).join('; ');
           return html.replace(charset, () => `${charset}<meta http-equiv="Content-Security-Policy" content="${content}"><meta name="referrer" content="no-referrer">`);
         }
+
+        // Compare editorial HTML, including links, images, semantics and JSON-LD.
+        // Presentation, comments and copyright-year rollovers do not refresh dates.
+        async function editorialContent(html) {
+          const editorial = html.replace(/<!--[\s\S]*?-->/g, '')
+            .replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, '')
+            .replace(/<link\b[^>]*\brel\s*=\s*["']stylesheet["'][^>]*>/gi, '')
+            .replace(/\sstyle\s*=\s*("[^"]*"|'[^']*')/gi, '')
+            .replace(/(<footer\b[^>]*>[\s\S]*?)(?:©|&copy;|&#169;)\s*\d{4}/gi, '$1©');
+          return minify(editorial, {
+            collapseWhitespace: true, conservativeCollapse: true,
+            removeComments: true, sortAttributes: true,
+            removeAttributeQuotes: true, collapseBooleanAttributes: true,
+          });
+        }
+
+        function git(...args) {
+          return execFileSync('git', args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024,
+            stdio: ['ignore', 'pipe', 'pipe'] });
+        }
+
+        function referencedImages(html, file) {
+          const images = new Set();
+          for (const [tag] of html.matchAll(/<(?:img|source|meta)\b[^>]*>/gi)) {
+            const urls = /^<meta/i.test(tag)
+              ? (/^og:image$/i.test(attribute(tag, 'property')) ? [attribute(tag, 'content')] : [])
+              : [attribute(tag, 'src'), ...attribute(tag, 'srcset').split(',').map(item => item.trim().split(/\s+/)[0])];
+            for (const raw of urls.filter(Boolean)) {
+              const url = new URL(raw, `https://texascyberalliance.org/${file}`);
+              if (url.origin === 'https://texascyberalliance.org') images.add(decodeURIComponent(url.pathname).slice(1));
+            }
+          }
+          return [...images].sort();
+        }
+
+        async function lastModified(file, html) {
+          // Use committed page history, never filesystem times or the build clock.
+          const images = referencedImages(html, file);
+          const history = git('log', '--format=%H%x09%cI', '--', file, ...images).trim();
+          if (!history) throw new Error(`${file}: commit this page before building its sitemap`);
+          const current = JSON.stringify([await editorialContent(html), images.map(image => git('hash-object', '--', image).trim())]);
+          let lastmod;
+          for (const line of history.split('\n')) {
+            const [revision, timestamp] = line.split('\t');
+            let source;
+            try { source = git('show', `${revision}:${file}`); }
+            catch { break; } // An image may have existed before this page was published.
+            let hashes;
+            try { hashes = images.map(image => git('rev-parse', '--verify', `${revision}:${image}`).trim()); }
+            catch { break; }
+            const previous = JSON.stringify([await editorialContent(source), hashes]);
+            if (previous !== current) break;
+            lastmod = new Date(timestamp).toISOString();
+          }
+          if (!lastmod) throw new Error(`${file}: commit content changes before building its sitemap`);
+          if (!Number.isFinite(Date.parse(lastmod)) || Date.parse(lastmod) > Date.now())
+            throw new Error(`${file}: invalid or future Git timestamp ${lastmod}`);
+          return lastmod;
+        }
+
+        function attribute(tag, name) {
+          const match = new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i').exec(tag);
+          return match ? match[1] ?? match[2] ?? match[3] : '';
+        }
+
+        function canonicalPage(file, html) {
+          const tags = [...html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<(?:meta|link)\b[^>]*>/gi)].map(m => m[0]);
+          if (file === '404.html' || tags.some(tag =>
+            (/^(robots|googlebot)$/i.test(attribute(tag, 'name')) && /\bnoindex\b/i.test(attribute(tag, 'content'))) ||
+            /^refresh$/i.test(attribute(tag, 'http-equiv')))) return null;
+          const canonicals = tags.filter(tag => attribute(tag, 'rel').toLowerCase().split(/\s+/).includes('canonical'));
+          if (canonicals.length !== 1) throw new Error(`${file}: exactly one production canonical URL is required`);
+          const canonical = attribute(canonicals[0], 'href');
+          const expected = `https://texascyberalliance.org/${file.replace(/(^|\/)index\.html$/, '$1')}`;
+          if (canonical !== expected) throw new Error(`${file}: expected canonical ${expected}, got ${canonical}`);
+          return canonical;
+        }
+
+        async function writeSitemaps() {
+          if (git('rev-parse', '--is-shallow-repository').trim() !== 'false')
+            throw new Error('Sitemap dates require full Git history; use checkout fetch-depth: 0');
+          const files = (await fs.readdir('_site', { recursive: true }))
+            .filter(file => file.endsWith('.html')).sort();
+          const entries = [];
+          for (const file of files) {
+            const html = await fs.readFile(file, 'utf8');
+            const loc = canonicalPage(file, html);
+            if (!loc) continue;
+            const lastmod = await lastModified(file, html);
+            const escaped = loc.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            entries.push(`  <url><loc>${escaped}</loc><lastmod>${lastmod}</lastmod></url>`);
+            console.log(`Sitemap: ${loc} lastmod=${lastmod}`);
+          }
+          if (!entries.length) throw new Error('Refusing to publish an empty sitemap');
+          const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.join('\n')}\n</urlset>\n`;
+          // Preserve both existing sitemap URLs, with identical page-level dates.
+          await fs.writeFile('_site/sitemap.xml', xml);
+          await fs.writeFile('_site/sitemap_index.xml', xml);
+        }
         
         async function compact(dir, css) {
           for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
@@ -95,6 +195,7 @@ runs:
           await fs.rm('_site', { recursive: true, force: true });
           await fs.mkdir('_site');
           for (const asset of assets) await fs.cp(asset, path.join('_site', asset), { recursive: true });
+          await writeSitemaps();
           const css = await fs.readFile('site.css', 'utf8');
           if (/<\/style/i.test(css)) throw new Error('site.css cannot contain an HTML style closing tag');
           await compact('_site', css);
