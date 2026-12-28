@@ -20,6 +20,6 @@ jobs:
         shell: bash
         # Use the exact dependency and integrity-locked install proposed by Dependabot.
         run: |
-          for query in "build accessible navigation" "optimize responsive images" "build accessible forms"; do
+          for query in "build accessible navigation" "optimize responsive images" "build accessible forms" "structure article content"; do
             npm run --silent guidance -- search "$query" --skill-version 2026_12_03-43a3eefc | tee -a "$GITHUB_STEP_SUMMARY"
           done
