@@ -3,10 +3,16 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Compile the deployment/reusable-workflow graph before workflow edits merge.
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/deploy.yml'
+      - '.github/workflows/check.yml'
 permissions:
   contents: read
 concurrency:
-  group: pages
+  group: pages-${{ github.event.pull_request.number || 'production' }}
   cancel-in-progress: false
 jobs:
   build:
@@ -24,12 +30,14 @@ jobs:
           package-manager-cache: false
       - run: npm ci --ignore-scripts
       - uses: ./.github/actions/build
-      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: _site
           # Publish .well-known/security.txt. Since v4 the action drops dotfiles by default.
           include-hidden-files: true
   deploy:
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -45,5 +53,6 @@ jobs:
         id: deployment
   check:
     needs: deploy
-    permissions: {}
+    permissions:
+      contents: read
     uses: ./.github/workflows/check.yml
