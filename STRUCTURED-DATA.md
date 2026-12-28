@@ -49,7 +49,7 @@ Editorial review must still verify that facts, summaries, image choices, authors
 
 Representative patterns to spot-check: homepage Organization/WebSite, quantum Article, events CollectionPage and ContactPage. Use https://validator.schema.org/ and, for supported Google features, https://search.google.com/test/rich-results . Validate built HTML, not a source preview. An unsupported Google rich-result type is not a Schema.org error. Record checks and limitations with each pattern revision; do not label local profile checks as external certification.
 
-External spot-check status for this revision: pending; results and any access limitations must be recorded before handoff.
+External spot checks on December 28, 2026: generated homepage, quantum statement, events listing and contact HTML were submitted to the Schema.org Validator from an isolated GitHub runner. Results are being recorded from the review run; Google Rich Results Test checks of homepage and Article are in progress. No user browser or account connection is used.
 
 ## Sources reviewed
 

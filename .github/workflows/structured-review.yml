@@ -32,12 +32,21 @@ jobs:
               for(const file of ['index.html','quantum-security/index.html','events/index.html','contact/index.html']) {
                 try {
                   const response=await page.request.post('https://validator.schema.org/validate',{form:{html:fs.readFileSync('_site/'+file,'utf8')},timeout:45000});
-                  console.log('SCHEMA',file,response.status(),(await response.text()).slice(0,20000));
+                  const raw=await response.text(); const result=JSON.parse(raw.slice(raw.indexOf('{'))); console.log('SCHEMA SUMMARY',JSON.stringify({file,status:response.status(),errors:result.totalNumErrors,warnings:result.totalNumWarnings,groups:result.tripleGroups?.map(g=>g.type)}));
                 } catch(error) {console.log('SCHEMA ACCESS',file,error.message);}
               }
               await page.goto('https://search.google.com/test/rich-results',{waitUntil:'networkidle',timeout:45000});
-              console.log('GOOGLE TEXT',(await page.locator('body').innerText()).slice(0,9000));
-              console.log('GOOGLE CONTROLS',JSON.stringify(await page.locator('textarea,input,[role=tab],[role=button]').evaluateAll(nodes=>nodes.map(n=>({tag:n.tagName,role:n.getAttribute('role'),label:n.getAttribute('aria-label'),text:n.innerText?.slice(0,100),placeholder:n.getAttribute('placeholder')})))));
+              for(const file of ['index.html','quantum-security/index.html']) {
+                try {
+                  await page.goto('https://search.google.com/test/rich-results',{waitUntil:'networkidle',timeout:45000});
+                  await page.getByRole('tab',{name:/CODE/i}).click();
+                  await page.locator('textarea[placeholder="Paste code to test"]:visible').fill(fs.readFileSync('_site/'+file,'utf8'));
+                  await page.getByRole('button',{name:/test code/i}).filter({visible:true}).first().click();
+                  try {await page.waitForFunction(()=>/valid items|no items detected|could not|Something went wrong|captcha|not a robot/i.test(document.body.innerText),{},{timeout:90000});}
+                  catch(error) {console.log('GOOGLE WAIT',file,error.message);}
+                  console.log('GOOGLE RESULT',file,(await page.locator('body').innerText()).slice(0,11000));
+                } catch(error) {console.log('GOOGLE ACCESS',file,error.message,(await page.locator('body').innerText()).slice(0,2000));}
+              }
             } finally {await browser.close();}
           })().catch(error=>{console.log('EXTERNAL ACCESS LIMITATION',error.message);process.exitCode=0;});
           JS
