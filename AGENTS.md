@@ -1,5 +1,11 @@
 # Website maintenance
 
+## Direct GitHub access only
+
+Use direct GitHub tools or authenticated Git/gh for repository reads, edits, pull requests, merges, publishing, and deployment checks. Never use the user's browser for GitHub work or as a fallback when a direct request fails. Caleb has explicitly rejected browser-based GitHub workflows. Diagnose direct-access failures and report the precise blocker; do not suggest browser access as the remedy.
+
+Every newly published canonical URL must appear in the XML sitemap. Keep accurate lastmod dates for substantial page changes; never use the build time as a substitute.
+
 Before configuring the production domain or changing DNS, remind the owner to complete the README cutover checklist. Verify that pre-publication tests run against the proposed changes and that main branch protection enforces reviews and required checks. Stop before cutover if either is missing.
 
 Preserve the option for a Texas data map described in README.md. Keep map data separate from presentation so a static public dataset can later be replaced by an HTTPS API. Never expose database credentials or private data in the browser or repo.

@@ -14,6 +14,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
           path: site
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -21,6 +22,9 @@ jobs:
           package-manager-cache: false
       - run: npm ci --ignore-scripts
         working-directory: site
+      - uses: ./site/.github/actions/check-sitemap
+        with:
+          directory: site
       - uses: ./site/.github/actions/build
         with:
           directory: site
@@ -61,7 +65,7 @@ jobs:
             const axeSource=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8');
             const discovered=fs.readdirSync('site/_site',{recursive:true}).filter(p=>p.endsWith('/index.html')&&!p.startsWith('.')&&!p.includes('/feed/')&&p!=='feed/index.html').map(p=>'/'+p.slice(0,-10));
             const urls=new Set();
-            const required=['/','/events/','/supporting-tca/','/privacy-policy/','/category/events/','/author/cqueern/','/educational-seminar-in-frisco-june-17-2026/','/thanks-for-subscribing/','/contact/'];
+            const required=['/','/events/','/supporting-tca/','/privacy-policy/','/category/events/','/author/cqueern/','/educational-seminar-in-frisco-june-17-2026/','/thanks-for-subscribing/','/quantum-security/','/contact/'];
             for(let path of new Set([...discovered.filter(p=>p!='/contact/'),...required])){
               let res=await page.goto(base+path,{waitUntil:'networkidle'});
               console.log(path,res.status(),res.headers()['content-security-policy']||'No CSP header');

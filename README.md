@@ -22,6 +22,14 @@ Prefer delivering first-party browser CSS and JavaScript inline in generated HTM
 
 Generated HTML includes CSP and `no-referrer` policies, including feed redirects. Source previews do not receive build-generated policies. Tests verify no Referer headers on page requests, policy presence, identical mobile/desktop rendering, and mocked signup. Meta CSP does not support header-only directives such as `frame-ancestors` or report-only policies.
 
+## Sitemap dates and new pages
+
+Every build generates both `/sitemap.xml` and the legacy `/sitemap_index.xml` alias from the HTML actually being published. Indexable pages must have one canonical URL on `https://texascyberalliance.org/`; redirects, 404 and pages marked `noindex` are excluded. Add a new public directory to the build asset list as usual; its canonical page is then included automatically, without editing XML by hand.
+
+`lastmod` is the Git commit timestamp of the most recent editorial change to that page. The build compares normalized source HTML through the page's history, including text, links, image references, semantic markup, scripts and structured data. Changes to referenced local image bytes also advance the date, even when the image URL stays the same. Formatting, comments, stylesheet changes and footer copyright-year rollovers do not advance the date. When an external data change materially changes page content, update the corresponding source content or JSON-LD in the same commit so the change is represented in history. Commit content changes before building locally. Both deployment and pre-publication checks fetch full history, and the build fails on shallow history or uncommitted editorial changes instead of inventing dates.
+
+The earliest verified dates are the December 19, 2026 static-site publication commits. They describe that publication, not the original WordPress article publication dates. Existing XML files retain a snapshot for source previews; generated `_site` sitemaps are authoritative and update on every deployment. Sitemap regression tests run before publication.
+
 ## Guidance tool updates
 
 `modern-web-guidance` is an exact devDependency in `package.json`, with its resolved artifact and integrity recorded in `package-lock.json`. Run `npm ci --ignore-scripts` and `npm run --silent guidance -- search "your query"` (or `retrieve "guide-id"`) to use that version locally. Both guidance workflows use the same locked install and run on pull requests, so a proposed upgrade is exercised before merge.
