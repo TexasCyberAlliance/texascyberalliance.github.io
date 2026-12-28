@@ -9,16 +9,16 @@
 
 <channel>
 	<title>Events Archives - Texas Cyber Alliance</title>
-	<atom:link href="https://texascyberalliance.org/category/events/feed/" rel="self" type="application/rss+xml" />
+	<atom:link href="https://texascyberalliance.org/category/events/feed/index.xml" rel="self" type="application/rss+xml" />
 	<link>https://texascyberalliance.org/category/events/</link>
 	<description></description>
-	<lastBuildDate>Mon, 06 Jul 2026 12:18:08 +0000</lastBuildDate>
+	<lastBuildDate>Sun, 27 Dec 2026 19:13:25 GMT</lastBuildDate>
 	<language>en-US</language>
 	<sy:updatePeriod>
 	hourly	</sy:updatePeriod>
 	<sy:updateFrequency>
 	1	</sy:updateFrequency>
-	<generator>https://wordpress.org/?v=7.2</generator>
+	<generator>Texas Cyber Alliance</generator>
 
 <image>
 	<url>https://texascyberalliance.org/wp-content/uploads/2026/01/cropped-Texas_Cyber_Alliance_Logo-32x32.png</url>

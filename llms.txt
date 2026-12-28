@@ -14,6 +14,10 @@ TCA's scope is statewide, not limited to the Austin area. Its federal tax identi
 
 - [Events](https://texascyberalliance.org/events/): Published information about TCA's educational seminars, past events, and any upcoming events.
 
+## Statements and Guidance
+
+- [Quantum Security: Texas Businesses Must Act Now](https://texascyberalliance.org/quantum-security/): TCA's statement urging immediate business action on quantum-resistant security, with five priorities and measurable actions recommended by March 31, 2027.
+
 ## Support and Contact
 
 - [Supporting TCA](https://texascyberalliance.org/supporting-tca/): How individuals, foundations, corporations, and donor-advised funds can support TCA's charitable activities.

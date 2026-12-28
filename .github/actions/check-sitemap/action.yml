@@ -1,0 +1,114 @@
+name: check-sitemap
+description: Test sitemap generation against isolated Git histories
+inputs:
+  directory:
+    description: Repository checkout directory
+    default: .
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      working-directory: ${{ inputs.directory }}
+      run: |
+        node <<'JS'
+        const assert = require('node:assert/strict');
+        const fs = require('node:fs');
+        const os = require('node:os');
+        const path = require('node:path');
+        const { execFileSync, spawnSync } = require('node:child_process');
+        const root = process.cwd();
+        const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tca-sitemap-'));
+        const fixture = path.join(tmp, 'site');
+        const buildAction = fs.readFileSync('.github/actions/build/action.yml', 'utf8');
+        const buildJS = buildAction.split("        node <<'JS'\n")[1].split('        JS\n')[0].replace(/^        /gm, '');
+        const git = (...args) => execFileSync('git', args, { cwd: fixture, encoding: 'utf8' });
+        const write = (file, text) => {
+          fs.mkdirSync(path.dirname(path.join(fixture, file)), { recursive: true });
+          fs.writeFileSync(path.join(fixture, file), text);
+        };
+        const commit = (date, message) => {
+          git('add', '.');
+          execFileSync('git', ['-c', 'user.name=Sitemap test', '-c', 'user.email=test@example.invalid',
+            '-c', 'commit.gpgsign=false', 'commit', '-qm', message], {
+            cwd: fixture, env: { ...process.env, GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date },
+          });
+        };
+        const build = (cwd = fixture) => {
+          const result = spawnSync(process.execPath, ['-e', buildJS], { cwd, encoding: 'utf8' });
+          assert.equal(result.status, 0, result.stdout + result.stderr);
+          const xml = fs.readFileSync(path.join(cwd, '_site/sitemap.xml'), 'utf8');
+          assert.equal(xml, fs.readFileSync(path.join(cwd, '_site/sitemap_index.xml'), 'utf8'));
+          return xml;
+        };
+        const dates = xml => Object.fromEntries([...xml.matchAll(/<loc>(.*?)<\/loc><lastmod>(.*?)<\/lastmod>/g)].map(m => [m[1], m[2]]));
+        const home = 'https://texascyberalliance.org/';
+        try {
+          fs.mkdirSync(fixture);
+          for (const entry of fs.readdirSync(root)) {
+            if (['.git', '_site', 'node_modules'].includes(entry)) continue;
+            fs.cpSync(path.join(root, entry), path.join(fixture, entry), { recursive: true });
+          }
+          fs.mkdirSync(path.join(fixture, 'wp-content'), { recursive: true });
+          // Placeholder image bytes suffice for build tests; browser checks use real assets.
+          const imageRefs = new Set();
+          for (const file of fs.readdirSync(fixture, { recursive: true }).filter(p => p.endsWith('.html'))) {
+            const html = fs.readFileSync(path.join(fixture, file), 'utf8');
+            for (const [, ref] of html.matchAll(/(?:src|content)="(?:https:\/\/texascyberalliance\.org)?(\/wp-content\/[^" ]+)"/g)) imageRefs.add(ref.slice(1));
+          }
+          for (const file of imageRefs) if (!fs.existsSync(path.join(fixture, file))) write(file, 'original image bytes');
+          fs.symlinkSync(path.join(root, 'node_modules'), path.join(fixture, 'node_modules'), 'dir');
+          git('init', '-q');
+          fs.appendFileSync(path.join(fixture, '.git/info/exclude'), '\nnode_modules\n_site\n');
+          commit('2026-01-01T12:00:00Z', 'Initial site');
+          const initial = build();
+          const initialDates = dates(initial);
+          assert.equal(Object.keys(initialDates).length, 9);
+          assert.equal(initialDates[home + 'quantum-security/'], '2026-01-01T12:00:00.000Z');
+          assert(Object.values(initialDates).every(d => d === '2026-01-01T12:00:00.000Z'));
+          assert(!initial.includes('/author/') && !initial.includes('/feed/') && !initial.includes('404.html'));
+          assert.equal(build(), initial, 'Rebuilding must preserve all dates');
+          const original = fs.readFileSync(path.join(fixture, 'index.html'), 'utf8');
+          write('index.html', original.replace('<main ', '<!-- formatting only -->\n\n<main ')
+            .replace('© 2026', '© 2027'));
+          fs.appendFileSync(path.join(fixture, 'site.css'), '\n/* presentation only */\n');
+          commit('2026-01-02T12:00:00Z', 'Formatting and copyright rollover');
+          assert.equal(build(), initial, 'Cosmetic changes must preserve dates');
+          write('index.html', original.replace('<h1>Home</h1>', '<h1>Home</h1><p>New public guidance.</p>'));
+          commit('2026-01-03T12:00:00Z', 'Substantial content change');
+          let updated = dates(build());
+          assert.equal(updated[home], '2026-01-03T12:00:00.000Z');
+          assert.equal(updated[home + 'events/'], initialDates[home + 'events/']);
+          const content = fs.readFileSync(path.join(fixture, 'index.html'), 'utf8');
+          write('index.html', content.replace('</head>', '<script type="application/ld+json">{"@context":"https://schema.org","name":"TCA"}</script></head>'));
+          commit('2026-01-04T12:00:00Z', 'Structured data change');
+          assert.equal(dates(build())[home], '2026-01-04T12:00:00.000Z');
+          write('events/new-page/index.html', original.replace('href="https://texascyberalliance.org/"',
+            'href="https://texascyberalliance.org/events/new-page/"'));
+          commit('2026-01-05T12:00:00Z', 'Publish a new page');
+          updated = dates(build());
+          assert.equal(Object.keys(updated).length, 10);
+          assert.equal(updated[home + 'events/new-page/'], '2026-01-05T12:00:00.000Z');
+          fs.rmSync(path.join(fixture, 'events/new-page'), { recursive: true });
+          commit('2026-01-06T12:00:00Z', 'Remove a page');
+          assert.equal(Object.keys(dates(build())).length, 9);
+          const image = 'wp-content/uploads/2026/07/Texas-Cyber-Alliance-header.webp';
+          fs.appendFileSync(path.join(fixture, image), 'changed image bytes');
+          commit('2026-01-07T12:00:00Z', 'Replace an image without changing its URL');
+          assert.equal(dates(build())[home], '2026-01-07T12:00:00.000Z');
+          write('index.html', original);
+          const dirty = spawnSync(process.execPath, ['-e', buildJS], { cwd: fixture, encoding: 'utf8' });
+          assert.notEqual(dirty.status, 0);
+          assert.match(dirty.stderr, /commit content changes/);
+          git('checkout', '--', 'index.html');
+          const shallow = path.join(tmp, 'shallow');
+          execFileSync('git', ['clone', '-q', '--depth', '1', 'file://' + fixture, shallow]);
+          fs.symlinkSync(path.join(root, 'node_modules'), path.join(shallow, 'node_modules'), 'dir');
+          fs.mkdirSync(path.join(shallow, 'wp-content'), { recursive: true });
+          const incomplete = spawnSync(process.execPath, ['-e', buildJS], { cwd: shallow, encoding: 'utf8' });
+          assert.notEqual(incomplete.status, 0);
+          assert.match(incomplete.stderr, /full Git history/);
+          console.log('Sitemap tests passed: dates, rebuilds, cosmetic changes, content, JSON-LD, image bytes, new/deleted pages, exclusions, dirty and shallow history');
+        } finally {
+          fs.rmSync(tmp, { recursive: true, force: true });
+        }
+        JS

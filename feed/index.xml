@@ -9,16 +9,16 @@
 
 <channel>
 	<title>Texas Cyber Alliance</title>
-	<atom:link href="https://texascyberalliance.org/feed/" rel="self" type="application/rss+xml" />
+	<atom:link href="https://texascyberalliance.org/feed/index.xml" rel="self" type="application/rss+xml" />
 	<link>https://texascyberalliance.org/</link>
 	<description></description>
-	<lastBuildDate>Mon, 06 Jul 2026 12:18:08 +0000</lastBuildDate>
+	<lastBuildDate>Sun, 27 Dec 2026 19:13:25 GMT</lastBuildDate>
 	<language>en-US</language>
 	<sy:updatePeriod>
 	hourly	</sy:updatePeriod>
 	<sy:updateFrequency>
 	1	</sy:updateFrequency>
-	<generator>https://wordpress.org/?v=7.2</generator>
+	<generator>Texas Cyber Alliance</generator>
 
 <image>
 	<url>https://texascyberalliance.org/wp-content/uploads/2026/01/cropped-Texas_Cyber_Alliance_Logo-32x32.png</url>
@@ -27,6 +27,15 @@
 	<width>32</width>
 	<height>32</height>
 </image> 
+	<item>
+		<title>Quantum Security: Texas Businesses Must Act Now</title>
+		<link>https://texascyberalliance.org/quantum-security/</link>
+		<dc:creator><![CDATA[Texas Cyber Alliance]]></dc:creator>
+		<pubDate>Sun, 27 Dec 2026 19:13:25 GMT</pubDate>
+		<category>Statements</category>
+		<guid isPermaLink="true">https://texascyberalliance.org/quantum-security/</guid>
+		<description><![CDATA[<p>Texas Cyber Alliance calls on Texas businesses to assign responsibility, fund priority upgrades, and require concrete migration commitments from technology providers now.</p><p><a href="https://texascyberalliance.org/quantum-security/">Read the full quantum security statement</a>.</p>]]></description>
+	</item>
 	<item>
 		<title>Educational Seminar in Frisco, June 17 2026</title>
 		<link>https://texascyberalliance.org/educational-seminar-in-frisco-june-17-2026/</link>
