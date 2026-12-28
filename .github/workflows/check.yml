@@ -95,13 +95,14 @@ jobs:
       - name: Download published structured-data documents and images
         run: |
           python3 <<'PY'
-          import json
+          import json, os, time
           from pathlib import Path
           from urllib.request import urlopen
+          from urllib.error import URLError, HTTPError
           from urllib.parse import urlsplit
           from html.parser import HTMLParser
           policy = json.loads(Path('.github/structured-data.json').read_text())
-          base = 'https://texascyberalliance.github.io'
+          base = os.environ.get('PUBLISHED_SITE_BASE', 'https://texascyberalliance.github.io').rstrip('/')
           destination = Path('_published')
           images = {policy['organization']['logo']}
           class Images(HTMLParser):
@@ -109,7 +110,14 @@ jobs:
                   attrs = dict(attrs)
                   if tag == 'meta' and attrs.get('property') == 'og:image': images.add(attrs['content'])
           def fetch(remote, target):
-              with urlopen(remote, timeout=30) as response: data = response.read()
+              if not target.resolve().is_relative_to(destination.resolve()): raise ValueError('Download path leaves destination')
+              for attempt in range(3):
+                  try:
+                      with urlopen(remote, timeout=30) as response: data = response.read()
+                      break
+                  except URLError as error:
+                      if isinstance(error, HTTPError) or attempt == 2: raise
+                      time.sleep(1)
               target.parent.mkdir(parents=True, exist_ok=True)
               target.write_bytes(data)
               return data

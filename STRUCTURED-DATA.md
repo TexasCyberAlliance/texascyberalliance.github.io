@@ -41,7 +41,7 @@ The 404, the noindex administrative archive and the two legacy feed redirects ar
 
 Checks cover all generated HTML, missing/unreviewed pages, justified exclusions, strict JSON (including duplicate keys), graph types and required fields, entity references, source/build equality, metadata consistency, editorial dates, published image assets and sitemap inventory. Regression tests introduce missing, malformed and conflicting markup and assert that each is rejected. Errors block publication; an overdue policy review produces an advisory warning. Existing accessibility, responsive-layout, links, mocked-signup, render and sitemap tests remain in place.
 
-The published-site workflow downloads the actual HTML and referenced metadata images after deployment and weekly, then applies the same policy validator. This detects missing or altered markup in the deployed output; it does not infer indexing or search presentation.
+Pre-publication also exercises the download-and-validate path against a local preview. The published-site workflow downloads the actual HTML and referenced metadata images after deployment and weekly, then applies the same policy validator. This detects missing or altered markup in the deployed output; it does not infer indexing or search presentation.
 
 Editorial review must still verify that facts, summaries, image choices, authorship and page classifications are truthful. Local checks cannot establish that a search engine will display a rich result or that an affiliation is real.
 
