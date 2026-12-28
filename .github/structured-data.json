@@ -1,0 +1,92 @@
+{
+  "reviewed": "2026-12-28",
+  "reviewIntervalDays": 30,
+  "origin": "https://texascyberalliance.org",
+  "organization": {
+    "@type": [
+      "Organization",
+      "NGO"
+    ],
+    "@id": "https://texascyberalliance.org/#organization",
+    "name": "Texas Cyber Alliance",
+    "url": "https://texascyberalliance.org/",
+    "logo": "https://texascyberalliance.org/wp-content/uploads/2026/01/cropped-Texas_Cyber_Alliance_Logo-192x192.png",
+    "taxID": "41-2318881",
+    "nonprofitStatus": "https://schema.org/Nonprofit501c3"
+  },
+  "website": {
+    "@type": "WebSite",
+    "@id": "https://texascyberalliance.org/#website",
+    "url": "https://texascyberalliance.org/",
+    "name": "Texas Cyber Alliance",
+    "inLanguage": "en",
+    "publisher": {
+      "@id": "https://texascyberalliance.org/#organization"
+    }
+  },
+  "sources": [
+    "https://schema.org/docs/releases.html",
+    "https://schema.org/NGO",
+    "https://schema.org/Nonprofit501c3",
+    "https://schema.org/WebPage",
+    "https://schema.org/CollectionPage",
+    "https://schema.org/ContactPage",
+    "https://www.w3.org/TR/json-ld11/",
+    "https://developers.google.com/search/docs/appearance/structured-data/sd-policies",
+    "https://developers.google.com/search/docs/appearance/structured-data/article",
+    "https://developers.google.com/search/docs/appearance/structured-data/organization",
+    "https://developers.google.com/search/docs/appearance/site-names",
+    "https://developers.google.com/search/updates"
+  ],
+  "pages": {
+    "index.html": {
+      "type": "WebPage"
+    },
+    "events/index.html": {
+      "type": "CollectionPage"
+    },
+    "contact/index.html": {
+      "type": "ContactPage"
+    },
+    "privacy-policy/index.html": {
+      "type": "WebPage"
+    },
+    "supporting-tca/index.html": {
+      "type": "WebPage"
+    },
+    "category/events/index.html": {
+      "type": "CollectionPage"
+    },
+    "educational-seminar-in-frisco-june-17-2026/index.html": {
+      "type": "Article",
+      "datePublished": "2026-06-19",
+      "dateModified": "2026-12-28"
+    },
+    "quantum-security/index.html": {
+      "type": "Article",
+      "datePublished": "2026-12-27",
+      "dateModified": "2026-12-28"
+    },
+    "thanks-for-subscribing/index.html": {
+      "type": "WebPage"
+    }
+  },
+  "exceptions": {
+    "404.html": {
+      "reason": "Error document, not an indexable content page.",
+      "condition": "404"
+    },
+    "author/cqueern/index.html": {
+      "reason": "Legacy administrative archive intentionally marked noindex; no verified individual author profile.",
+      "condition": "noindex"
+    },
+    "feed/index.html": {
+      "reason": "Legacy redirect to the XML feed.",
+      "condition": "redirect"
+    },
+    "category/events/feed/index.html": {
+      "reason": "Legacy redirect to the XML feed.",
+      "condition": "redirect"
+    }
+  }
+}

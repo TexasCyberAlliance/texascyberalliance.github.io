@@ -99,6 +99,24 @@ runs:
               if (url.origin === 'https://texascyberalliance.org') images.add(decodeURIComponent(url.pathname).slice(1));
             }
           }
+          // JSON-LD logos/images are editorial assets too, even when not used by img.
+          function addStructuredImage(value) {
+            if (Array.isArray(value)) { value.forEach(addStructuredImage); return; }
+            if (value && typeof value === 'object') { addStructuredImage(value.contentUrl || value.url); return; }
+            if (typeof value !== 'string') return;
+            const url = new URL(value, `https://texascyberalliance.org/${file}`);
+            if (url.origin === 'https://texascyberalliance.org') images.add(decodeURIComponent(url.pathname).slice(1));
+          }
+          function visit(value) {
+            if (!value || typeof value !== 'object') return;
+            for (const [key, item] of Object.entries(value)) {
+              if (['image', 'logo', 'thumbnailUrl'].includes(key)) addStructuredImage(item);
+              else visit(item);
+            }
+          }
+          for (const [, attrs, body] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
+            if (attribute(attrs, 'type').toLowerCase() === 'application/ld+json') visit(JSON.parse(body));
+          }
           return [...images].sort();
         }
 
@@ -201,3 +219,7 @@ runs:
           await compact('_site', css);
         })().catch(error => { console.error(error); process.exitCode = 1; });
         JS
+    - name: Validate structured data before publication
+      shell: bash
+      working-directory: ${{ inputs.directory }}
+      run: npm run --silent check:structured-data

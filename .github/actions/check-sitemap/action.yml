@@ -95,6 +95,10 @@ runs:
           fs.appendFileSync(path.join(fixture, image), 'changed image bytes');
           commit('2026-01-07T12:00:00Z', 'Replace an image without changing its URL');
           assert.equal(dates(build())[home], '2026-01-07T12:00:00.000Z');
+          const logo = 'wp-content/uploads/2026/01/cropped-Texas_Cyber_Alliance_Logo-192x192.png';
+          fs.appendFileSync(path.join(fixture, logo), 'changed JSON-LD logo bytes');
+          commit('2026-01-08T12:00:00Z', 'Replace a JSON-LD-only image');
+          assert.equal(dates(build())[home], '2026-01-08T12:00:00.000Z');
           write('index.html', original);
           const dirty = spawnSync(process.execPath, ['-e', buildJS], { cwd: fixture, encoding: 'utf8' });
           assert.notEqual(dirty.status, 0);
@@ -107,7 +111,7 @@ runs:
           const incomplete = spawnSync(process.execPath, ['-e', buildJS], { cwd: shallow, encoding: 'utf8' });
           assert.notEqual(incomplete.status, 0);
           assert.match(incomplete.stderr, /full Git history/);
-          console.log('Sitemap tests passed: dates, rebuilds, cosmetic changes, content, JSON-LD, image bytes, new/deleted pages, exclusions, dirty and shallow history');
+          console.log('Sitemap tests passed: dates, rebuilds, cosmetic changes, content, JSON-LD, image bytes including JSON-LD-only logos, new/deleted pages, exclusions, dirty and shallow history');
         } finally {
           fs.rmSync(tmp, { recursive: true, force: true });
         }

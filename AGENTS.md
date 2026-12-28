@@ -15,3 +15,35 @@ Keep URLs stable, semantic headings, keyboard access, skip links, visible focus,
 Update sitemap files and both XML feeds when publishing posts. Keep production canonical URLs. Never commit credentials.
 
 Prefer delivering first-party browser CSS and JavaScript inline in generated HTML whenever practical, avoiding additional HTTP requests. Keep shared source CSS readable; the build embeds it. Keep necessary first-party browser JavaScript inline and hash-authorized by CSP. External provider code such as MailerLite is a documented exception: load it only on pages that need it. Build/test JavaScript is embedded in `.github/actions/` composite actions, never published or fetched by browsers; do not add a `scripts/` folder. Local `npm run build` and `npm run check:render` execute that same embedded code.
+
+## Structured data and publishing metadata
+
+### Sources and currency
+
+- Use Schema.org for vocabulary definitions, W3C for JSON-LD syntax, and current official search-engine documentation for feature eligibility. Continue using Modern Web Guidance for its applicable guidance.
+- Before introducing or changing a structured-data type, check its current official documentation. Do not rely solely on remembered requirements, examples copied from other sites, or Web Almanac adoption statistics.
+- Maintain a structured-data policy recording approved page types, required and recommended fields, source URLs, last-reviewed dates, and relevant deprecation deadlines.
+- During website maintenance, refresh that policy if its last review is more than 30 days old. Review announced changes affecting existing markup before their effective dates.
+- Treat proposals and pending vocabulary as items to evaluate. Adopt them only with a documented reason and consideration of consumer support.
+
+### Markup requirements
+
+- Embed Schema.org JSON-LD directly in the published HTML using `<script type="application/ld+json">`. Do not require browser JavaScript or a third-party service to generate it.
+- Classify each indexable canonical page using the most specific applicable type in the maintained policy. Explicitly document any exceptions.
+- Describe TCA consistently using an Organization/NGO identity and a stable absolute `@id`. Link articles and other relevant entities to that identity.
+- Use Article for statements, articles and event recaps; Event for individual event details; WebSite for the website; and appropriate WebPage subtypes for informational pages.
+- Mark up only accurate facts supported by visible page content or verified public organizational information. Do not invent authors, affiliations, ratings, credentials, event details or other missing values.
+- Keep headlines, authorship, descriptions, canonical URLs, images and dates consistent across visible HTML, JSON-LD and social-sharing metadata. Use shared metadata where practical to prevent conflicting copies.
+- Preserve original publication dates. Update modification dates only for substantial changes. Never substitute build or deployment timestamps.
+- Keep Open Graph and Twitter metadata alongside Schema.org markup. Social-sharing metadata does not satisfy the JSON-LD requirement.
+
+### Validation and publication
+
+- Validate final generated HTML, including JSON parsing, expected types, policy-required fields, canonical URLs, entity references and date consistency.
+- Run these checks in both pre-publication validation and the deployment build. Fail on errors; report advisory recommendations separately.
+- Include regression cases demonstrating that missing, malformed and conflicting markup are rejected.
+- Review factual accuracy and page relevance manually; passing automated checks does not establish either.
+- When adding or materially changing a markup pattern, check representative generated HTML with the Schema.org Validator and, where applicable, Google's Rich Results Test. Record results and unresolved limitations.
+- After deployment, verify that affected public pages retain the expected markup. Preserve existing sitemap, lastmod and publication requirements.
+
+The reviewed profile and exact page inventory are in `.github/structured-data.json`; rationale, required/recommended fields and review evidence are in `STRUCTURED-DATA.md`. The shared build action validates final HTML automatically. Run `npm run check:structured-data` to repeat validation without rebuilding. Keep the validator inside its composite action; do not add a scripts directory. Extend the reviewed profile and its failure cases before publishing a new pattern. The 30-day review interval is a TCA maintenance rule, not a standards requirement; this file does not schedule research.

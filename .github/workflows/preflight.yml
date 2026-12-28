@@ -106,3 +106,17 @@ jobs:
             await browser.close();
           })().catch(e=>{console.error(e);process.exit(1)});
           JS
+      - name: Exercise published-file validation against the built preview
+        working-directory: site
+        env:
+          PUBLISHED_SITE_BASE: http://127.0.0.1:8081
+          STRUCTURED_DATA_ROOT: _published
+        run: |
+          python3 -m http.server 8081 --bind 127.0.0.1 --directory _site >/dev/null 2>&1 &
+          trap 'kill $!' EXIT
+          node <<'JS'
+          const fs=require('node:fs'),{spawnSync}=require('node:child_process');
+          const code=fs.readFileSync('.github/workflows/check.yml','utf8').split("          python3 <<'PY'\n")[1].split('          PY\n')[0].replace(/^          /gm,'');
+          process.exit(spawnSync('python3',['-c',code],{stdio:'inherit'}).status??1);
+          JS
+          npm run --silent check:structured-data
