@@ -40,10 +40,15 @@ jobs:
                 try {
                   await page.goto('https://search.google.com/test/rich-results',{waitUntil:'networkidle',timeout:45000});
                   await page.getByRole('tab',{name:/CODE/i}).click();
-                  await page.getByText('Paste code to test',{exact:true}).filter({visible:true}).first().click();
-                  await page.keyboard.insertText(fs.readFileSync('_site/'+file,'utf8'));
+                  const entered=await page.evaluate(html=>{
+                    const editors=[...document.querySelectorAll('.CodeMirror')].filter(node=>node.offsetWidth&&node.offsetHeight&&node.CodeMirror);
+                    editors.forEach(node=>node.CodeMirror.setValue(html));
+                    return editors.length;
+                  },fs.readFileSync('_site/'+file,'utf8'));
+                  console.log('GOOGLE EDITOR',file,entered);
+                  if(!entered) {console.log('GOOGLE INPUT LIMITATION',JSON.stringify(await page.locator('textarea').evaluateAll(nodes=>nodes.map(n=>({html:n.outerHTML,parent:n.parentElement.outerHTML.slice(0,2000)})))));continue;}
                   await page.getByRole('button',{name:/test code/i}).filter({visible:true}).first().click();
-                  try {await page.waitForFunction(()=>/valid items|no items detected|could not|Something went wrong|captcha|not a robot/i.test(document.body.innerText),{},{timeout:90000});}
+                  try {await page.waitForFunction(()=>/valid item|no items detected|could not|Something went wrong|captcha|not a robot/i.test(document.body.innerText),{},{timeout:90000});}
                   catch(error) {console.log('GOOGLE WAIT',file,error.message);}
                   console.log('GOOGLE RESULT',file,(await page.locator('body').innerText()).slice(0,11000));
                 } catch(error) {console.log('GOOGLE ACCESS',file,error.message,(await page.locator('body').innerText()).slice(0,2000));}
