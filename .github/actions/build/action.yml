@@ -201,3 +201,7 @@ runs:
           await compact('_site', css);
         })().catch(error => { console.error(error); process.exitCode = 1; });
         JS
+    - name: Validate structured data before publication
+      shell: bash
+      working-directory: ${{ inputs.directory }}
+      run: npm run --silent check:structured-data

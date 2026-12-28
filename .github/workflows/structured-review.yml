@@ -1,0 +1,43 @@
+name: Structured-data external spot checks
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/structured-review.yml'
+permissions:
+  contents: read
+jobs:
+  external:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - uses: ./.github/actions/build
+      - name: Review external validators without a user browser
+        run: |
+          node <<'JS'
+          const fs=require('node:fs'),{chromium}=require('playwright-core');
+          (async()=>{
+            const browser=await chromium.launch({channel:'chrome'});
+            try {
+              const page=await browser.newPage();
+              await page.goto('https://validator.schema.org/',{waitUntil:'networkidle',timeout:45000});
+              for(const file of ['index.html','quantum-security/index.html','events/index.html','contact/index.html']) {
+                try {
+                  const response=await page.request.post('https://validator.schema.org/validate',{form:{html:fs.readFileSync('_site/'+file,'utf8')},timeout:45000});
+                  console.log('SCHEMA',file,response.status(),(await response.text()).slice(0,20000));
+                } catch(error) {console.log('SCHEMA ACCESS',file,error.message);}
+              }
+              await page.goto('https://search.google.com/test/rich-results',{waitUntil:'networkidle',timeout:45000});
+              console.log('GOOGLE TEXT',(await page.locator('body').innerText()).slice(0,9000));
+              console.log('GOOGLE CONTROLS',JSON.stringify(await page.locator('textarea,input,[role=tab],[role=button]').evaluateAll(nodes=>nodes.map(n=>({tag:n.tagName,role:n.getAttribute('role'),label:n.getAttribute('aria-label'),text:n.innerText?.slice(0,100),placeholder:n.getAttribute('placeholder')})))));
+            } finally {await browser.close();}
+          })().catch(error=>{console.log('EXTERNAL ACCESS LIMITATION',error.message);process.exitCode=0;});
+          JS

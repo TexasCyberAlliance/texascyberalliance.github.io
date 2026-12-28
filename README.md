@@ -35,3 +35,9 @@ The earliest verified dates are the December 19, 2026 static-site publication co
 `modern-web-guidance` is an exact devDependency in `package.json`, with its resolved artifact and integrity recorded in `package-lock.json`. Run `npm ci --ignore-scripts` and `npm run --silent guidance -- search "your query"` (or `retrieve "guide-id"`) to use that version locally. Both guidance workflows use the same locked install and run on pull requests, so a proposed upgrade is exercised before merge.
 
 Dependabot checks npm weekly and opens a separate PR for guidance upgrades, including major versions, after the existing seven-day release cooldown. Other npm updates stay grouped. The pin and lockfile change together in the update PR; merging is still reviewed, not automatic. Updates become active after this configuration is merged into main. No guidance tooling is published as a browser asset.
+
+## Structured data
+
+Every indexable canonical page has embedded Schema.org JSON-LD and consistent sharing metadata. See STRUCTURED-DATA.md for the reviewed types, fields, exceptions, editorial dates and sources. `.github/structured-data.json` records the exact inventory and shared entity definitions. Add a reviewed entry when introducing a page or pattern.
+
+Both `npm run build` and the GitHub build action validate the final generated HTML and run failure-case regressions. Repeat with `npm run check:structured-data`. The published-site workflow applies the same checks to downloaded production HTML after deployment and weekly. The 30-day source-review reminder is advisory; factual review and external validator spot checks remain part of publishing review.

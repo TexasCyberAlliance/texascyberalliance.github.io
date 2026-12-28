@@ -12,8 +12,13 @@ jobs:
   browser:
     if: github.event_name != 'page_build' || github.event.build.status == 'built'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 7
+    permissions:
+      contents: read
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - run: npm install --ignore-scripts playwright-core@1.56.1
       - run: |
           node <<'JS'
@@ -87,3 +92,37 @@ jobs:
             await browser.close();
           })().catch(e=>{console.error(e);process.exit(1)});
           JS
+      - name: Download published structured-data documents and images
+        run: |
+          python3 <<'PY'
+          import json
+          from pathlib import Path
+          from urllib.request import urlopen
+          from urllib.parse import urlsplit
+          from html.parser import HTMLParser
+          policy = json.loads(Path('.github/structured-data.json').read_text())
+          base = 'https://texascyberalliance.github.io'
+          destination = Path('_published')
+          images = {policy['organization']['logo']}
+          class Images(HTMLParser):
+              def handle_starttag(self, tag, attrs):
+                  attrs = dict(attrs)
+                  if tag == 'meta' and attrs.get('property') == 'og:image': images.add(attrs['content'])
+          def fetch(remote, target):
+              with urlopen(remote, timeout=30) as response: data = response.read()
+              target.parent.mkdir(parents=True, exist_ok=True)
+              target.write_bytes(data)
+              return data
+          for file in sorted(set(policy['pages']) | set(policy['exceptions'])):
+              data = fetch(base + '/' + file, destination / file)
+              Images().feed(data.decode('utf-8'))
+          for image in sorted(images):
+              parsed = urlsplit(image)
+              if parsed.netloc != urlsplit(policy['origin']).netloc: raise ValueError('Unexpected metadata image origin')
+              fetch(base + parsed.path, destination / parsed.path.lstrip('/'))
+          fetch(base + '/sitemap.xml', destination / 'sitemap.xml')
+          PY
+      - name: Validate published structured data
+        env:
+          STRUCTURED_DATA_ROOT: _published
+        run: npm run --silent check:structured-data

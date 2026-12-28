@@ -2,9 +2,10 @@
   "name": "texas-cyber-alliance-site",
   "private": true,
   "scripts": {
-    "build": "node -e 'const fs=require('\"'\"'node:fs'\"'\"');const text=fs.readFileSync('\"'\"'.github/actions/build/action.yml'\"'\"','\"'\"'utf8'\"'\"');eval(text.split(\"        node <<'\"'\"'JS'\"'\"'\\n\")[1].split('\"'\"'        JS\\n'\"'\"')[0].replace(/^        /gm,'\"'\"''\"'\"'));'",
+    "build": "node -e 'const fs=require('\"'\"'node:fs'\"'\"');const text=fs.readFileSync('\"'\"'.github/actions/build/action.yml'\"'\"','\"'\"'utf8'\"'\"');eval(text.split(\"        node <<'\"'\"'JS'\"'\"'\\n\")[1].split('\"'\"'        JS\\n'\"'\"')[0].replace(/^        /gm,'\"'\"''\"'\"'));' && npm run --silent check:structured-data",
     "check:render": "node -e 'const fs=require('\"'\"'node:fs'\"'\"');const text=fs.readFileSync('\"'\"'.github/actions/check-render/action.yml'\"'\"','\"'\"'utf8'\"'\"');eval(text.split(\"        node <<'\"'\"'JS'\"'\"'\\n\")[1].split('\"'\"'        JS\\n'\"'\"')[0].replace(/^        /gm,'\"'\"''\"'\"'));'",
-    "guidance": "modern-web-guidance"
+    "guidance": "modern-web-guidance",
+    "check:structured-data": "node -e 'const fs=require(\"node:fs\"),cp=require(\"node:child_process\");const code=fs.readFileSync(\".github/actions/check-structured-data/action.yml\",\"utf8\").split(\"        python3 <<\\x27PY\\x27\\n\")[1].split(\"        PY\\n\")[0].replace(/^        /gm,\"\");process.exit(cp.spawnSync(\"python3\",[\"-c\",code],{stdio:\"inherit\"}).status??1);'"
   },
   "devDependencies": {
     "html-minifier-terser": "7.2.0",

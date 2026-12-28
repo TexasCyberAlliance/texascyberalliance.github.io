@@ -1,0 +1,296 @@
+name: check-structured-data
+description: Validate final HTML against the reviewed TCA structured-data policy
+inputs:
+  directory:
+    description: Repository checkout directory
+    default: .
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      working-directory: ${{ inputs.directory }}
+      run: |
+        python3 <<'PY'
+        import copy
+        import datetime as dt
+        import json
+        import os
+        from pathlib import Path
+        import re
+        import sys
+        from html.parser import HTMLParser
+        from urllib.parse import urlsplit, unquote
+        from zoneinfo import ZoneInfo
+        import xml.etree.ElementTree as ET
+        
+        
+        def require(condition, message):
+            if not condition:
+                raise ValueError(message)
+        
+        
+        def unique_object(pairs):
+            result = {}
+            for key, value in pairs:
+                require(key not in result, 'Duplicate JSON key: ' + key)
+                result[key] = value
+            return result
+        
+        
+        def parse_json(text):
+            def invalid(value):
+                raise ValueError('Invalid JSON constant: ' + value)
+            return json.loads(text, object_pairs_hook=unique_object, parse_constant=invalid)
+        
+        
+        class Document(HTMLParser):
+            def __init__(self, text):
+                super().__init__(convert_charrefs=True)
+                self.meta, self.canonicals, self.blocks = {}, [], []
+                self.h1, self.title, self.times, self.visible = [], [], [], []
+                self.language, self.script, self.capture = '', None, None
+                self.in_head = self.in_main = self.in_style = False
+                self.feed(text)
+                self.close()
+        
+            def handle_starttag(self, tag, attrs):
+                attrs = dict(attrs)
+                if tag == 'html': self.language = attrs.get('lang', '')
+                if tag == 'head': self.in_head = True
+                if tag == 'main': self.in_main = True
+                if tag == 'style': self.in_style = True
+                if tag == 'meta':
+                    key = attrs.get('property', attrs.get('name', attrs.get('http-equiv', ''))).lower()
+                    self.meta.setdefault(key, []).append(attrs.get('content', ''))
+                if tag == 'link' and 'canonical' in attrs.get('rel', '').lower().split():
+                    self.canonicals.append(attrs.get('href', ''))
+                if tag == 'script':
+                    self.script = {'type': attrs.get('type', '').lower(), 'text': '', 'head': self.in_head, 'external': 'src' in attrs}
+                if tag in ('h1', 'title', 'time'):
+                    self.capture = [tag, attrs.get('datetime', ''), []]
+        
+            def handle_endtag(self, tag):
+                if tag == 'script' and self.script is not None:
+                    if self.script['type'] == 'application/ld+json': self.blocks.append(self.script)
+                    self.script = None
+                if self.capture and tag == self.capture[0]:
+                    value = ' '.join(''.join(self.capture[2]).split())
+                    if tag == 'h1': self.h1.append(value)
+                    if tag == 'title': self.title.append(value)
+                    if tag == 'time': self.times.append((self.capture[1], value))
+                    self.capture = None
+                if tag == 'head': self.in_head = False
+                if tag == 'main': self.in_main = False
+                if tag == 'style': self.in_style = False
+        
+            def handle_data(self, data):
+                if self.script is not None:
+                    self.script['text'] += data
+                elif not self.in_style:
+                    if self.capture: self.capture[2].append(data)
+                    if self.in_main: self.visible.append(data)
+        
+            def one_meta(self, key):
+                values = self.meta.get(key, [])
+                require(len(values) == 1 and bool(values[0].strip()), 'Exactly one nonempty ' + key + ' meta tag is required')
+                return values[0]
+        
+        
+        def graph_from(doc):
+            require(len(doc.blocks) == 1, 'Exactly one inline JSON-LD block is required')
+            block = doc.blocks[0]
+            require(block['head'] and not block['external'], 'JSON-LD must be embedded in head without src')
+            data = parse_json(block['text'])
+            require(isinstance(data, dict) and set(data) == {'@context', '@graph'}, 'Expected a JSON-LD context and graph')
+            require(data['@context'] == 'https://schema.org', 'Expected the Schema.org context')
+            require(isinstance(data['@graph'], list) and data['@graph'], 'Expected a nonempty graph')
+            graph = {}
+            for node in data['@graph']:
+                require(isinstance(node, dict) and isinstance(node.get('@id'), str), 'Every graph node needs an absolute @id')
+                require(node['@id'] not in graph, 'Duplicate entity @id')
+                graph[node['@id']] = node
+            return graph
+        
+        
+        def iso_date(value, today):
+            require(isinstance(value, str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}', value), 'Dates must be real ISO calendar dates')
+            date = dt.date.fromisoformat(value)
+            require(date <= today, 'Future editorial date: ' + value)
+            return date
+        
+        
+        def validate_page(file, text, policy, directory, today):
+            doc = Document(text)
+            if file in policy['exceptions']:
+                condition = policy['exceptions'][file]['condition']
+                require(bool(policy['exceptions'][file]['reason'].strip()), 'Exception needs an editorial reason')
+                require(not doc.blocks, 'Excluded page must not contain content JSON-LD')
+                if condition == 'noindex':
+                    require(any('noindex' in v.lower() for v in doc.meta.get('robots', [])), 'Exception lost its noindex directive')
+                elif condition == 'redirect':
+                    require(len(doc.meta.get('refresh', [])) == 1, 'Exception lost its redirect')
+                else:
+                    require(condition == '404' and file == '404.html', 'Unknown exception condition')
+                return
+            require(file in policy['pages'], 'Unclassified HTML page: add a reviewed policy entry or justified exception')
+            entry = policy['pages'][file]
+            require(entry['type'] in {'WebPage', 'CollectionPage', 'ContactPage', 'Article'}, 'Unreviewed content type')
+            require(doc.language == 'en', 'HTML language must match the reviewed English metadata')
+            require(len(doc.h1) == 1 and doc.h1[0], 'Exactly one nonempty main headline is required')
+            headline = doc.h1[0]
+            require(doc.title == [headline + ' | Texas Cyber Alliance'], 'HTML title and headline disagree')
+            origin = policy['origin']
+            canonical = origin + '/' + re.sub(r'(^|/)index\.html$', r'\1', file)
+            require(doc.canonicals == [canonical], 'Canonical URL does not match the production page URL')
+            require(not any('noindex' in v.lower() for v in doc.meta.get('robots', []) + doc.meta.get('googlebot', [])), 'Content page unexpectedly marked noindex')
+            require(not doc.meta.get('refresh'), 'Content page unexpectedly redirects')
+            description = doc.one_meta('description')
+            image = doc.one_meta('og:image')
+            expected_meta = {'og:title': headline, 'og:description': description, 'og:url': canonical,
+                             'og:site_name': 'Texas Cyber Alliance', 'og:type': 'article' if entry['type'] == 'Article' else 'website',
+                             'twitter:card': 'summary_large_image', 'twitter:title': headline,
+                             'twitter:description': description, 'twitter:image': image}
+            for key, value in expected_meta.items():
+                require(doc.one_meta(key) == value, key + ' disagrees with page metadata')
+            graph = graph_from(doc)
+            org, site = policy['organization'], policy['website']
+            page = {'@type': 'WebPage' if entry['type'] == 'Article' else entry['type'], '@id': canonical + '#webpage',
+                    'url': canonical, 'name': headline, 'description': description, 'inLanguage': 'en',
+                    'isPartOf': {'@id': site['@id']}, 'publisher': {'@id': org['@id']}}
+            expected = {org['@id']: org, site['@id']: site, page['@id']: page}
+            if entry['type'] == 'Article':
+                article_id = canonical + '#article'
+                page['mainEntity'] = {'@id': article_id}
+                require(article_id in graph, 'Missing Article entity')
+                article = graph[article_id]
+                published = iso_date(article.get('datePublished'), today)
+                modified = iso_date(article.get('dateModified'), today)
+                require(published <= modified, 'Modification date precedes publication')
+                require(iso_date(entry['datePublished'], today) == published, 'Original publication date changed without a policy review')
+                require(iso_date(entry['dateModified'], today) == modified, 'Modification date disagrees with editorial policy')
+                require(all(any(date == entry[field] and label for date, label in doc.times) for field in ('datePublished', 'dateModified')), 'Editorial dates must appear in visible time elements')
+                require(org['name'] in ' '.join(doc.visible), 'Article author must be identified in visible content')
+                expected[article_id] = {'@type': 'Article', '@id': article_id, 'url': canonical, 'headline': headline,
+                    'description': description, 'inLanguage': 'en', 'image': image, 'datePublished': entry['datePublished'],
+                    'dateModified': entry['dateModified'], 'author': {'@id': org['@id']}, 'publisher': {'@id': org['@id']},
+                    'mainEntityOfPage': {'@id': page['@id']}, 'isPartOf': {'@id': site['@id']}}
+            require(set(graph) == set(expected), 'Missing or unexpected graph entities')
+            def refs(value):
+                if isinstance(value, dict):
+                    if '@id' in value:
+                        require(value['@id'] in graph, 'Unresolved entity reference: ' + value['@id'])
+                    for nested in value.values(): refs(nested)
+                elif isinstance(value, list):
+                    for nested in value: refs(nested)
+            refs(list(graph.values()))
+            for entity_id, node in expected.items():
+                require(graph[entity_id] == node, 'Entity properties, required fields or types disagree with policy/HTML: ' + entity_id)
+            for url in (image, org['logo']):
+                parsed = urlsplit(url)
+                require(parsed.scheme == 'https' and parsed.netloc == urlsplit(origin).netloc and not parsed.query and not parsed.fragment, 'Images must use canonical HTTPS asset URLs')
+                asset = (directory / unquote(parsed.path).lstrip('/')).resolve()
+                require(asset.is_relative_to(directory.resolve()) and asset.is_file(), 'Referenced image does not exist in the published assets: ' + url)
+        
+        
+        def validate_inventory(documents, policy):
+            expected = set(policy['pages']) | set(policy['exceptions'])
+            require(not (set(policy['pages']) & set(policy['exceptions'])), 'Page cannot also be an exception')
+            require(set(documents) == expected, 'Published HTML inventory differs from policy: ' + str(sorted(set(documents) ^ expected)))
+        
+        
+        def regression_tests(documents, policy, directory, today):
+            file = 'quantum-security/index.html'
+            original = documents[file]
+            cases = []
+            def mutate(fn):
+                doc = Document(original)
+                data = parse_json(doc.blocks[0]['text'])
+                fn(data)
+                return original.replace(doc.blocks[0]['text'], json.dumps(data))
+            def article(data): return next(n for n in data['@graph'] if n.get('@type') == 'Article')
+            cases.append(('missing block', re.sub(r'<script\b[^>]*type=["\']application/ld\+json["\'][^>]*>[\s\S]*?</script>', '', original, flags=re.I), 'JSON-LD block'))
+            cases.append(('malformed JSON', original.replace('"@context":', '"@context"!:', 1), 'Expecting'))
+            cases.append(('duplicate JSON key', original.replace('"@context":', '"@context":"https://schema.org", "@context":', 1), 'Duplicate JSON key'))
+            cases.append(('wrong context', mutate(lambda d: d.update({'@context':'https://example.invalid'})), 'Schema.org context'))
+            cases.append(('duplicate entity', mutate(lambda d: d['@graph'].append(copy.deepcopy(d['@graph'][0]))), 'Duplicate entity'))
+            cases.append(('missing article', mutate(lambda d: d['@graph'].remove(article(d))), 'Missing Article'))
+            cases.append(('missing required field', mutate(lambda d: article(d).pop('headline')), 'required fields'))
+            cases.append(('wrong content type', mutate(lambda d: article(d).update({'@type':'Event'})), 'required fields'))
+            cases.append(('broken reference', mutate(lambda d: article(d).update({'publisher':{'@id':policy['origin']+'/#missing'}})), 'Unresolved entity reference'))
+            cases.append(('wrong publisher', mutate(lambda d: d['@graph'][0].update({'name':'Another organization'})), 'required fields'))
+            cases.append(('wrong headline', mutate(lambda d: article(d).update({'headline':'A different statement'})), 'required fields'))
+            cases.append(('missing publication date', mutate(lambda d: article(d).pop('datePublished')), 'ISO calendar dates'))
+            cases.append(('future date', mutate(lambda d: article(d).update({'dateModified':'2099-01-01'})), 'Future editorial date'))
+            cases.append(('impossible date', mutate(lambda d: article(d).update({'dateModified':'2026-02-30'})), 'day'))
+            cases.append(('reversed dates', mutate(lambda d: article(d).update({'dateModified':'2026-01-01'})), 'precedes publication'))
+            cases.append(('publication date drift', mutate(lambda d: article(d).update({'datePublished':'2026-12-26'})), 'Original publication date'))
+            cases.append(('wrong canonical', original.replace('rel="canonical" href="'+policy['origin'], 'rel="canonical" href="https://example.invalid', 1), 'Canonical URL'))
+            cases.append(('conflicting social title', original.replace('property="og:title" content="', 'property="og:title" content="Wrong ', 1), 'og:title disagrees'))
+            cases.append(('missing social field', re.sub(r'<meta name="twitter:card"[^>]*>', '', original), 'twitter:card'))
+            cases.append(('hidden editorial date', original.replace('datetime="2026-12-28"', 'datetime="2026-12-27"'), 'visible time'))
+            missing_image = original.replace('tca-quantum-linkedin.png', 'missing-review-image.png')
+            cases.append(('missing image', missing_image, 'image does not exist'))
+            cases.append(('accidental noindex', original.replace('</head>', '<meta name="robots" content="noindex"></head>'), 'unexpectedly marked noindex'))
+            for label, text, message in cases:
+                try:
+                    validate_page(file, text, policy, directory, today)
+                except (ValueError, TypeError) as error:
+                    require(message.lower() in str(error).lower(), label + ': unexpected failure: ' + str(error))
+                else:
+                    raise ValueError('Regression did not reject ' + label)
+            try:
+                validate_inventory({**documents, 'unreviewed/index.html': original}, policy)
+            except ValueError as error:
+                require('inventory' in str(error), 'Unexpected inventory test failure')
+            else: raise ValueError('Unclassified new page was accepted')
+            excluded = 'author/cqueern/index.html'
+            try:
+                validate_page(excluded, documents[excluded].replace('noindex,follow', 'index,follow'), policy, directory, today)
+            except ValueError as error:
+                require('noindex' in str(error), 'Unexpected exception test failure')
+            else: raise ValueError('Invalid noindex exception was accepted')
+            print('Structured-data regression tests passed: ' + str(len(cases) + 2) + ' rejected failure cases')
+        
+        
+        def main():
+            policy = parse_json(Path('.github/structured-data.json').read_text())
+            today = dt.datetime.now(ZoneInfo('America/Chicago')).date()
+            reviewed = iso_date(policy['reviewed'], today)
+            require(policy['reviewIntervalDays'] == 30, 'Unexpected policy review interval')
+            require(policy['origin'] == 'https://texascyberalliance.org', 'Unexpected policy origin')
+            require(policy['sources'] and all(urlsplit(url).scheme == 'https' for url in policy['sources']), 'Policy needs official source URLs')
+            if (today - reviewed).days > policy['reviewIntervalDays']:
+                print('::warning::Structured-data policy review is over 30 days old; check official sources before maintenance changes.')
+            directory = Path(os.environ.get('STRUCTURED_DATA_ROOT', '_site'))
+            require(directory.is_dir(), 'Build the site before checking structured data')
+            documents = {str(p.relative_to(directory)).replace(os.sep, '/'): p.read_text() for p in directory.rglob('*.html')}
+            validate_inventory(documents, policy)
+            for file, text in documents.items():
+                try:
+                    validate_page(file, text, policy, directory, today)
+                    source = Document(Path(file).read_text())
+                    generated = Document(text)
+                    require([parse_json(b['text']) for b in source.blocks] == [parse_json(b['text']) for b in generated.blocks], 'Build/deployment changed source JSON-LD')
+                except (ValueError, TypeError) as error:
+                    raise ValueError(file + ': ' + str(error)) from error
+            sitemap = ET.fromstring((directory / 'sitemap.xml').read_text())
+            ns = {'s': 'http://www.sitemaps.org/schemas/sitemap/0.9'}
+            urls = {node.findtext('s:loc', namespaces=ns): node.findtext('s:lastmod', namespaces=ns) for node in sitemap.findall('s:url', ns)}
+            expected_urls = {policy['origin'] + '/' + re.sub(r'(^|/)index\.html$', r'\1', file) for file in policy['pages']}
+            require(set(urls) == expected_urls, 'Sitemap and structured-data inventory disagree')
+            for file, entry in policy['pages'].items():
+                if entry['type'] == 'Article':
+                    url = policy['origin'] + '/' + re.sub(r'(^|/)index\.html$', r'\1', file)
+                    modified = dt.datetime.fromisoformat(urls[url].replace('Z', '+00:00')).astimezone(ZoneInfo('America/Chicago')).date()
+                    require(dt.date.fromisoformat(entry['dateModified']) <= modified, file + ': modification date is newer than sitemap editorial history')
+            regression_tests(documents, policy, directory, today)
+            print('Structured data passed: ' + str(len(policy['pages'])) + ' canonical pages; ' + str(len(policy['exceptions'])) + ' documented exclusions; source/build graph parity; metadata, dates, assets and sitemap consistency.')
+            print('Advisory: this validates TCA\'s reviewed markup profile, not all Schema.org terms or search-engine eligibility. Editorial truth and external validator spot checks require review.')
+        
+        
+        try:
+            main()
+        except (ValueError, KeyError, TypeError, OSError, ET.ParseError) as error:
+            print('Structured-data validation failed: ' + str(error), file=sys.stderr)
+            sys.exit(1)
+        PY
