@@ -21,6 +21,7 @@ runs:
         const assets = ['index.html', '404.html', 'site.css', '.nojekyll', '.well-known',
           'robots.txt', 'llms.txt', 'sitemap.xml', 'sitemap_index.xml', 'feed', 'events',
           'thanks-for-subscribing', 'educational-seminar-in-frisco-june-17-2026',
+          'educational-seminar-in-austin-september-16-2026',
           'author', 'privacy-policy', 'category', 'supporting-tca', 'contact', 'quantum-security', 'wp-content'];
         
         // GitHub Pages cannot send security headers, so each generated page carries a
