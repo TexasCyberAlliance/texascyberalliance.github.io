@@ -10,6 +10,6 @@
   "devDependencies": {
     "html-minifier-terser": "7.2.0",
     "modern-web-guidance": "1.0.5",
-    "playwright-core": "1.66.0"
+    "playwright-core": "1.66.1"
   }
 }
