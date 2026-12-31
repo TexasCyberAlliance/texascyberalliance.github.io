@@ -14,7 +14,7 @@ These are TCA publishing requirements, distinct from Google's feature-specific e
 | Events listing and event archive | CollectionPage, WebSite and Organization/NGO |
 | Contact | ContactPage, WebSite and Organization/NGO |
 | Privacy policy, support and subscription confirmation | WebPage, WebSite and Organization/NGO |
-| Quantum statement and Frisco seminar recap | WebPage plus its mainEntity Article, WebSite and Organization/NGO |
+| Quantum statement and seminar recaps | WebPage plus its mainEntity Article, WebSite and Organization/NGO |
 | Individual event details introduced later | Review Event guidance and extend policy/validator before publication |
 
 - Every graph: Schema.org context, absolute stable unique IDs, and resolvable references within the graph.
@@ -81,3 +81,7 @@ The URLs below were reviewed on December 28, 2026; they are also recorded in the
 - https://developers.google.com/search/updates
 
 No relevant migration deadline was identified for this initial profile. Track future affected types, source announcement, required action and deadline here. Proposed/pending vocabulary requires an explicit reason and consumer-support review before adoption.
+
+## Austin recap draft
+
+The Austin recap reuses the approved Article graph and organizational authorship. Its proposed publication and modification date is December 30, 2026, when this recap was prepared; confirm the date before merging. The event date remains September 16, 2026. The user-provided Austin event photo is displayed beneath the byline and used consistently in Article and social-sharing metadata, at its original 1200 × 901 dimensions. No new markup pattern or fields are introduced. Article documentation was checked on December 30, 2026 at https://schema.org/Article and https://developers.google.com/search/docs/appearance/structured-data/article .

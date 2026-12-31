@@ -62,7 +62,10 @@ runs:
           commit('2026-01-01T12:00:00Z', 'Initial site');
           const initial = build();
           const initialDates = dates(initial);
-          assert.equal(Object.keys(initialDates).length, 9);
+          // Compare with the reviewed inventory instead of a fixed page count.
+          const policy = JSON.parse(fs.readFileSync(path.join(fixture, '.github/structured-data.json'), 'utf8'));
+          const expectedUrls = Object.keys(policy.pages).map(file => home + file.replace(/index\.html$/, '')).sort();
+          assert.deepEqual(Object.keys(initialDates).sort(), expectedUrls, 'Sitemap must match the reviewed canonical page inventory');
           assert.equal(initialDates[home + 'quantum-security/'], '2026-01-01T12:00:00.000Z');
           assert(Object.values(initialDates).every(d => d === '2026-01-01T12:00:00.000Z'));
           assert(!initial.includes('/author/') && !initial.includes('/feed/') && !initial.includes('404.html'));
@@ -86,11 +89,11 @@ runs:
             'href="https://texascyberalliance.org/events/new-page/"'));
           commit('2026-01-05T12:00:00Z', 'Publish a new page');
           updated = dates(build());
-          assert.equal(Object.keys(updated).length, 10);
+          assert.deepEqual(Object.keys(updated).sort(), [...expectedUrls, home + 'events/new-page/'].sort());
           assert.equal(updated[home + 'events/new-page/'], '2026-01-05T12:00:00.000Z');
           fs.rmSync(path.join(fixture, 'events/new-page'), { recursive: true });
           commit('2026-01-06T12:00:00Z', 'Remove a page');
-          assert.equal(Object.keys(dates(build())).length, 9);
+          assert.deepEqual(Object.keys(dates(build())).sort(), expectedUrls, 'Removing a page must restore the original inventory');
           const image = 'wp-content/uploads/2026/07/Texas-Cyber-Alliance-header.webp';
           fs.appendFileSync(path.join(fixture, image), 'changed image bytes');
           commit('2026-01-07T12:00:00Z', 'Replace an image without changing its URL');
