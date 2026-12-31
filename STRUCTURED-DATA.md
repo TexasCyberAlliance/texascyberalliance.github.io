@@ -13,7 +13,7 @@ These are TCA publishing requirements, distinct from Google's feature-specific e
 | Homepage | WebPage, WebSite and Organization/NGO |
 | Events listing and event archive | CollectionPage, WebSite and Organization/NGO |
 | Contact | ContactPage, WebSite and Organization/NGO |
-| Privacy policy, support and subscription confirmation | WebPage, WebSite and Organization/NGO |
+| Privacy policy and support | WebPage, WebSite and Organization/NGO |
 | Quantum statement and seminar recaps | WebPage plus its mainEntity Article, WebSite and Organization/NGO |
 | Individual event details introduced later | Review Event guidance and extend policy/validator before publication |
 
@@ -33,7 +33,7 @@ The Frisco page is a recap, rather than a current event detail. Its original Jun
 
 The events listing is a CollectionPage. Legacy Event blocks contained details absent from visible text, and neither listing nor recap is a dedicated registration/detail page for an upcoming event. Those blocks are removed rather than preserved as misleading primary classifications. Public event descriptions and links remain intact. No new canonical URL is introduced.
 
-The 404, the noindex administrative archive and the two legacy feed redirects are explicit, reasoned exceptions. Checks ensure their conditions still hold. The subscription confirmation retains its existing indexability and URL.
+The 404, the noindex administrative archive, the noindex subscription confirmation and the two legacy feed redirects are explicit, reasoned exceptions. Checks ensure their conditions still hold. The subscription confirmation retains its existing URL and signup callback, uses `noindex,follow`, and is excluded from generated sitemaps. Its content JSON-LD is removed to match the policy for excluded pages; social-sharing metadata remains intact.
 
 ## Checks and review
 
